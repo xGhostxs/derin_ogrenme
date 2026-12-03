@@ -7,10 +7,11 @@ __pycache__/
 # Data (raw files stay out of git)
 data/raw/
 data/*.zip
+data/raw/*
 
 # Large artifacts
 results/checkpoints/
-results/logs/
+results/dryrun/
 results_local/
 smoke*.txt
 inspect_out.txt

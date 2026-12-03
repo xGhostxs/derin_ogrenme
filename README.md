@@ -3,8 +3,8 @@
 Fitoplankton tür sınıflandırması için EVA-02-Base üzerinde iki PEFT yönteminin
 (IA³ ve AdaLoRA) karşılaştırılması.
 
-> Bu README G1 aşaması için hazırlandı. Rapor/sunum bölümleri Yusuf tarafından
-> genişletilecek.
+> Gerçek eğitim/metrikler tamamlanmadan rapor ve sunum sonuç bölümleri taslak
+> durumundadır. Hiçbir deney metriği tahmin edilmemelidir.
 
 ## Ekip
 
@@ -19,12 +19,19 @@ Fitoplankton tür sınıflandırması için EVA-02-Base üzerinde iki PEFT yönt
 
 ```text
 src/models.py              # EVA-02 + IA³ / AdaLoRA fabrikası (Cankat)
+src/data.py                # WHOI dataset, transforms ve frozen split yükleyici
+src/evaluate.py            # Metrikler ve paired istatistik
 scripts/inspect_modules.py # hedef modül isimlerini doğrular
 scripts/smoke_test.py      # G1: dataset olmadan forward/backward testi
+scripts/train.py           # Gerçek WHOI eğitim koşusu
+scripts/evaluate.py        # Test metrics, confusion ve paired testler
+scripts/generate_gradcam.py # Grad-CAM galerisi
 notebooks/                 # Colab notebook'ları
 configs/                   # IA³ ve AdaLoRA hiperparametreleri
 docs/                      # ekip içi entegrasyon ve devir notları
 results/                   # JSON, figür, checkpoint (checkpoint'ler git dışı)
+report/                    # Sonuç bekleyen rapor taslağı
+slides/                    # 10 dakikalık konuşma/slayt taslağı
 ```
 
 ## Hızlı başlangıç (Colab)
@@ -82,6 +89,95 @@ python scripts/smoke_test.py --method both --no-pretrained --steps 2
 - [x] AdaLoRA etkin rankı (sıfır olmayan `lora_E`) mask adımlarında değişiyor; `tfinal` sonrası hedef bütçede sabitleniyor.
 - [x] Adapter save/load sonrası logitler `allclose`.
 - [x] `results/g1_smoke_test.json` üretildi.
+
+## Veri, eğitim ve değerlendirme
+
+İlk çalıştırmada veriyi indirip sınıfları hash ile tekilleştirin. Betik
+`data/manifest.csv`, seed 42 ile dondurulmuş `data/splits.csv`,
+`data/class_names.json`, EDA özeti ve dağılım/görüntü özellik grafikleri üretir:
+
+```powershell
+python scripts\prepare_whoi_data.py
+```
+
+Hariç tutulan genel/karışık etiketler çıkarıldıktan sonra mirror'daki en sık
+görülen 12 sınıf seçilir. Mirror sınıf başına en fazla 1.000 görüntü içerdiği
+için bu seçimde 12 sınıfın her birinde 1.000 görüntü vardır. Bu dengeli alt
+kümede sınıf dengesizliği sampler ile giderilmez: eğitim her epoch'ta
+`shuffle=True` kullanır, loss sınıf ağırlığı içermez.
+
+Train / validation / test görüntüleri sınıf bazında %70 / %15 / %15 ayrılır.
+Tekrarlanan görüntüler bölünmeden önce çıkarılır. Mirror cruise/grup
+metadata'sı sunmadığından group split yapılamaz; birebir olmayan ilişkili
+görüntülerin farklı bölümlere düşmesi olası bir sınırlılıktır.
+EDA; boyut, PIL görüntü modu, gri-ton parlaklık/kontrast dağılımları ve aynı
+pixel hash'inin farklı etiketlerle görünmesi kontrollerini içerir. Hash
+çakışması kontrolü tüm olası etiket gürültüsünü tespit etmez; görsel uzman
+incelemesinin yerini tutmaz. Validation/test görüntüleri kırpılmadan
+`Resize((224, 224))` ile kareye dönüştürülür.
+
+Hazırlanan seed-42 split: **8.400 / 1.800 / 1.800** görüntü, 12 sınıfın
+her birinde **700 / 150 / 150**. Manifest taramasında 12.000 seçili görüntüde
+duplicate veya bozuk örnek bulunmadı. `data/splits.csv` SHA-256:
+`c05bdc90c2786cbf27dcaba2150d618d944656abdb3581c57f8a44c9cfbe7d80`.
+
+Önce gerçek verili kısa uçtan uca doğrulama (AdaLoRA'da en az 10 optimizer
+adımı; bu ayar sınıf başına en fazla 2 görüntü ve batch size 1 kullanır):
+
+```powershell
+python scripts\train.py --method ia3 --epochs 1 --batch-size 1 --max-per-class 2
+python scripts\train.py --method adalora --epochs 1 --batch-size 1 --max-per-class 2
+```
+
+Tam eğitim için `--max-per-class` seçeneğini kaldırın. Model configleri
+`configs/ia3.yaml` ve `configs/adalora.yaml` içindedir; çalıştırmaların ikisi
+de aynı `data/splits.csv` kullanmalıdır:
+
+```powershell
+python scripts\train.py --method ia3
+python scripts\train.py --method adalora
+python scripts\train.py --method ia3 --resume
+```
+
+Oturum süre sınırı olan ortamlarda tam schedule'ı koruyarak epoch bazında
+parçalı çalıştırma ve sürdürme mümkündür:
+
+```powershell
+python scripts\train.py --method adalora --max-epochs-this-run 2
+python scripts\train.py --method adalora --max-epochs-this-run 2 --resume
+```
+
+Resume; yöntem, config, seed, split hash'i, batch/accumulation, toplam epoch,
+pretrained seçimi, device türü ve eğitim kaynak kodu hash'i aynı olduğunda
+kabul edilir. AdaLoRA rank maskesi ve önem/belirsizlik birikimleri,
+optimizer/scheduler ve RNG durumları checkpoint'e yazılır. Geçen süre ve
+gözlenen en yüksek VRAM de oturumlar arasında biriktirilir. AdaLoRA'da early
+stopping, rank bütçesi final ayırma eşiğine gelene kadar uygulanmaz. AMP
+overflow nedeniyle atlanan optimizer adımında scheduler ve AdaLoRA rank
+allocator ilerletilmez; koşu durdurulmadan atlanan adım sayısı kaydedilir.
+
+Eğitim en iyi validation macro-F1 checkpoint'ini ve son epoch resume durumunu
+kaydeder. JSON/CSV logları `results/logs/`, checkpoint'ler
+`results/checkpoints/`, test tahminleri `results/predictions/` altındadır.
+`results/logs/` Git ignore dışında tutulur; gerçek koşu kayıtları oluştuğunda
+versiyon kontrolüne eklenebilir. İki koşu tamamlandıktan sonra:
+
+```powershell
+python scripts\evaluate.py
+python scripts\generate_gradcam.py --method ia3
+python scripts\generate_gradcam.py --method adalora
+python scripts\collect_results.py
+```
+
+Metrikler, sınıf raporları, normalize karmaşıklık matrisleri, McNemar testi,
+bootstrap macro-F1 farkı güven aralığı ve Grad-CAM galerileri üretilir.
+`results/tables/final_results.md` gerçek log/metric dosyalarından toplanır;
+eksik koşular tahmin edilmez.
+
+**Donanım notu:** EVA-02 büyük bir modeldir. Bu makinede CUDA yoksa tam koşular
+çok uzun sürebilir; Colab/Kaggle GPU kullanın ve `--output-dir` ile çıktı
+klasörünü Drive'a yönlendirin. `--resume` aynı split, config ve toplam epoch
+sayısıyla kullanılmalıdır.
 
 ## G1 ölçümleri (Colab T4 GPU, 24 Kasım 2026)
 

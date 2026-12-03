@@ -1,0 +1,54 @@
+{
+  "repo": "nf-whoi/whoi-plankton-small",
+  "selected_classes": [
+    "Thalassionema",
+    "Thalassiosira",
+    "Cylindrotheca",
+    "Prorocentrum",
+    "Cerataulina",
+    "pennate",
+    "Leptocylindrus",
+    "Chaetoceros",
+    "dino30",
+    "Chaetoceros_didymus_flagellate",
+    "Guinardia_delicatula",
+    "Rhizosolenia"
+  ],
+  "class_selection": "12 most frequent non-excluded classes in the mirror",
+  "source_counts": {
+    "Thalassionema": 1000,
+    "Thalassiosira": 1000,
+    "Cylindrotheca": 1000,
+    "Prorocentrum": 1000,
+    "Cerataulina": 1000,
+    "pennate": 1000,
+    "Leptocylindrus": 1000,
+    "Chaetoceros": 1000,
+    "dino30": 1000,
+    "Chaetoceros_didymus_flagellate": 1000,
+    "Guinardia_delicatula": 1000,
+    "Rhizosolenia": 1000
+  },
+  "unique_counts": {
+    "Thalassionema": 1000,
+    "Thalassiosira": 1000,
+    "Cylindrotheca": 1000,
+    "Prorocentrum": 1000,
+    "Cerataulina": 1000,
+    "pennate": 1000,
+    "Leptocylindrus": 1000,
+    "Chaetoceros": 1000,
+    "dino30": 1000,
+    "Chaetoceros_didymus_flagellate": 1000,
+    "Guinardia_delicatula": 1000,
+    "Rhizosolenia": 1000
+  },
+  "duplicate_count": 0,
+  "duplicate_label_conflict_count": 0,
+  "invalid_count": 0,
+  "image_modes": {
+    "L": 12000
+  },
+  "label_noise_note": "Only exact pixel-hash label conflicts are detected; other annotation noise requires expert image review.",
+  "split_limitation": "The mirror does not expose cruise/group metadata; group-disjoint splitting could not be verified."
+}
