@@ -1,0 +1,137 @@
+"""Build a single CSV and Markdown table from saved experiment artifacts."""
+
+from __future__ import annotations
+
+import argparse
+import csv
+import json
+from pathlib import Path
+
+
+def load_json(path: Path) -> dict | None:
+    if not path.is_file():
+        return None
+    return json.loads(path.read_text(encoding="utf-8"))
+
+
+def format_value(value, digits: int = 4) -> str:
+    if value is None:
+        return "—"
+    if isinstance(value, float):
+        return f"{value:.{digits}f}"
+    return str(value)
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--results-dir", type=Path, default=Path("results"))
+    args = parser.parse_args()
+    tables_dir = args.results_dir / "tables"
+    tables_dir.mkdir(parents=True, exist_ok=True)
+
+    statistical = load_json(args.results_dir / "metrics" / "statistical_tests.json")
+    rows = []
+    for method in ("ia3", "adalora"):
+        run = load_json(args.results_dir / "logs" / f"{method}_whoi.json")
+        metrics = load_json(args.results_dir / "metrics" / f"{method}_test.json")
+        test = metrics.get("test", metrics) if metrics else {}
+        parameters = (run or {}).get("parameters", {})
+        is_dry_run = bool(
+            run
+            and (
+                run.get("max_per_class") is not None
+                or test.get("sample_count", 0) < 1800
+            )
+        )
+        trainable_params = parameters.get("trainable")
+        trainable_ratio = parameters.get("trainable_ratio_pct")
+        if trainable_params == 0:
+            trainable_params = None
+            trainable_ratio = None
+        rows.append(
+            {
+                "method": method,
+                "trainable_params": trainable_params,
+                "trainable_ratio_pct": trainable_ratio,
+                "elapsed_sec": (run or {}).get("elapsed_sec"),
+                "peak_vram_gib": (run or {}).get("peak_vram_gib"),
+                "best_val_macro_f1": (run or {}).get("best_val_macro_f1"),
+                "test_macro_f1": test.get("macro_f1"),
+                "test_balanced_accuracy": test.get("balanced_accuracy"),
+                "test_cohen_kappa": test.get("cohen_kappa"),
+                "mcnemar_pvalue": (
+                    statistical.get("mcnemar_pvalue") if statistical else None
+                ),
+                "status": (
+                    "dry-run only"
+                    if run and metrics and is_dry_run
+                    else "complete"
+                    if run and metrics
+                    else "pending"
+                ),
+            }
+        )
+
+    csv_path = tables_dir / "final_results.csv"
+    with csv_path.open("w", encoding="utf-8", newline="") as handle:
+        writer = csv.DictWriter(handle, fieldnames=list(rows[0]))
+        writer.writeheader()
+        writer.writerows(rows)
+
+    lines = [
+        "# Final experiment results",
+        "",
+        "Numbers are collected from `results/logs/` and `results/metrics/`; "
+        "missing runs are shown as pending, not estimated.",
+        "",
+        "| Method | Trainable params | Trainable % | Time (s) | Peak VRAM (GiB) "
+        "| Val macro-F1 | Test macro-F1 | Balanced accuracy | Cohen's kappa "
+        "| McNemar p | Status |",
+        "| :--- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | :--- |",
+    ]
+    for row in rows:
+        lines.append(
+            "| "
+            + " | ".join(
+                [
+                    row["method"].upper(),
+                    format_value(row["trainable_params"], 0),
+                    format_value(row["trainable_ratio_pct"]),
+                    format_value(row["elapsed_sec"], 1),
+                    format_value(row["peak_vram_gib"]),
+                    format_value(row["best_val_macro_f1"]),
+                    format_value(row["test_macro_f1"]),
+                    format_value(row["test_balanced_accuracy"]),
+                    format_value(row["test_cohen_kappa"]),
+                    format_value(row["mcnemar_pvalue"]),
+                    row["status"],
+                ]
+            )
+            + " |"
+        )
+    if statistical:
+        interval = statistical["macro_f1_difference_95ci"]
+        lines.extend(
+            [
+                "",
+                "AdaLoRA minus IA³ test macro-F1 difference: "
+                f"{statistical['macro_f1_difference_adalora_minus_ia3']:.4f} "
+                f"(bootstrap 95% CI {interval[0]:.4f} to {interval[1]:.4f}); "
+                f"McNemar p={statistical['mcnemar_pvalue']:.6g}.",
+            ]
+        )
+    else:
+        lines.extend(
+            [
+                "",
+                "Paired statistical results are pending both test prediction files.",
+            ]
+        )
+    output_path = tables_dir / "final_results.md"
+    output_path.write_text("\n".join(lines) + "\n", encoding="utf-8")
+    print(f"CSV: {csv_path}")
+    print(f"Markdown: {output_path}")
+
+
+if __name__ == "__main__":
+    main()
