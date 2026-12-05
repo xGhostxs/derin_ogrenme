@@ -74,6 +74,11 @@ def build_model(
     pretrained: bool = True,
     base_model: nn.Module | None = None,
     verbose: bool = True,
+    init_r: int = 12,
+    target_r: int = 8,
+    lora_alpha: int = 16,
+    lora_dropout: float = 0.05,
+    delta_t: int = 10,
 ) -> PeftModel:
     """Build an EVA-02-Base model with an IA^3 or AdaLoRA adapter.
 
@@ -92,6 +97,16 @@ def build_model(
         Optional pre-built timm model. Useful for adapter save/load tests.
     verbose:
         Print the PEFT trainable-parameter summary.
+    init_r:
+        Initial AdaLoRA rank (default: config init_r).
+    target_r:
+        Target AdaLoRA rank (default: config target_r).
+    lora_alpha:
+        LoRA alpha scaling factor (default: config lora_alpha).
+    lora_dropout:
+        Dropout probability for LoRA layers (default: config lora_dropout).
+    delta_t:
+        AdaLoRA temperature schedule parameter (default: config delta_t).
     """
     method = method.lower().strip()
     if method not in {"ia3", "adalora"}:
@@ -113,13 +128,13 @@ def build_model(
         )
     else:
         resolved_total_step = _validate_total_step(total_step)
-        tinit, tfinal, delta_t = _adalora_schedule(resolved_total_step)
+        tinit, tfinal, _ = _adalora_schedule(resolved_total_step)
         config = AdaLoraConfig(
             target_modules=TARGET_MODULES,
-            init_r=12,
-            target_r=8,
-            lora_alpha=16,
-            lora_dropout=0.05,
+            init_r=init_r,
+            target_r=target_r,
+            lora_alpha=lora_alpha,
+            lora_dropout=lora_dropout,
             total_step=resolved_total_step,
             tinit=tinit,
             tfinal=tfinal,

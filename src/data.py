@@ -8,6 +8,7 @@ from collections import Counter
 from pathlib import Path
 from typing import Iterable, Sequence
 
+import PIL.Image
 import torch
 from datasets import DatasetDict, load_dataset
 from torch.utils.data import DataLoader, Dataset, Sampler
@@ -16,6 +17,7 @@ from torchvision import transforms
 
 IMAGENET_MEAN = (0.485, 0.456, 0.406)
 IMAGENET_STD = (0.229, 0.224, 0.225)
+_SIZE = 224
 
 EXCLUDED_WHOI_CLASSES = {
     "amoeba",
@@ -30,6 +32,31 @@ EXCLUDED_WHOI_CLASSES = {
     "clusterflagellate",
     "zooplankton",
 }
+
+
+def _letterbox_resize(image: PIL.Image.Image, target_size: int = _SIZE) -> PIL.Image.Image:
+    """Letterbox resize: scale short side to target_size, pad long side.
+
+    Expects PIL Image.
+    Returns PIL Image of size (target_size, target_size) with black padding.
+    """
+    w, h = image.size
+    scale = target_size / min(h, w)
+    new_h, new_w = int(h * scale), int(w * scale)
+
+    resized = image.resize((new_w, new_h), resample=PIL.Image.BILINEAR)
+
+    pad_h = target_size - new_h
+    pad_w = target_size - new_w
+    top = pad_h // 2
+    bottom = pad_h - top
+    left = pad_w // 2
+    right = pad_w - left
+
+    # Create new image with black padding
+    padded = PIL.Image.new("RGB", (target_size, target_size), (0, 0, 0))
+    padded.paste(resized, (left, top))
+    return padded
 
 
 def build_transform(train: bool = True) -> transforms.Compose:
@@ -51,7 +78,7 @@ def build_transform(train: bool = True) -> transforms.Compose:
     return transforms.Compose(
         [
             transforms.Grayscale(num_output_channels=3),
-            transforms.Resize((224, 224)),
+            _letterbox_resize,
             transforms.ToTensor(),
             transforms.Normalize(IMAGENET_MEAN, IMAGENET_STD),
         ]

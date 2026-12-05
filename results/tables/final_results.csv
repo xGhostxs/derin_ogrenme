@@ -1,0 +1,3 @@
+method,trainable_params,trainable_ratio_pct,elapsed_sec,peak_vram_gib,best_val_macro_f1,test_macro_f1,test_balanced_accuracy,test_cohen_kappa,mcnemar_pvalue,status
+ia3,,,,,,,,,,pending
+adalora,,,,,,,,,,pending

@@ -125,8 +125,8 @@ duplicate veya bozuk örnek bulunmadı. `data/splits.csv` SHA-256:
 adımı; bu ayar sınıf başına en fazla 2 görüntü ve batch size 1 kullanır):
 
 ```powershell
-python scripts\train.py --method ia3 --epochs 1 --batch-size 1 --max-per-class 2
-python scripts\train.py --method adalora --epochs 1 --batch-size 1 --max-per-class 2
+python scripts\train.py --method ia3 --epochs 1 --batch-size 1 --max-per-class 2 --output-dir results/dryrun
+python scripts\train.py --method adalora --epochs 1 --batch-size 1 --max-per-class 2 --output-dir results/dryrun
 ```
 
 Tam eğitim için `--max-per-class` seçeneğini kaldırın. Model configleri
@@ -134,17 +134,17 @@ Tam eğitim için `--max-per-class` seçeneğini kaldırın. Model configleri
 de aynı `data/splits.csv` kullanmalıdır:
 
 ```powershell
-python scripts\train.py --method ia3
-python scripts\train.py --method adalora
-python scripts\train.py --method ia3 --resume
+python scripts\train.py --method ia3 --output-dir results/dryrun
+python scripts\train.py --method adalora --output-dir results/dryrun
+python scripts\train.py --method ia3 --resume --output-dir results/dryrun
 ```
 
 Oturum süre sınırı olan ortamlarda tam schedule'ı koruyarak epoch bazında
 parçalı çalıştırma ve sürdürme mümkündür:
 
 ```powershell
-python scripts\train.py --method adalora --max-epochs-this-run 2
-python scripts\train.py --method adalora --max-epochs-this-run 2 --resume
+python scripts\train.py --method adalora --max-epochs-this-run 2 --output-dir results/dryrun
+python scripts\train.py --method adalora --max-epochs-this-run 2 --resume --output-dir results/dryrun
 ```
 
 Resume; yöntem, config, seed, split hash'i, batch/accumulation, toplam epoch,

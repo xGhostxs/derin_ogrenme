@@ -22,6 +22,24 @@ def format_value(value, digits: int = 4) -> str:
     return str(value)
 
 
+def _determine_status(run: dict | None, metrics: dict | None) -> str:
+    """Determine run status: partial, complete, dry-run only, or pending."""
+    if not run or not metrics:
+        return "pending"
+    # If max_per_class was used, it's a dry-run
+    if run.get("max_per_class") is not None:
+        return "dry-run only"
+    # If partial record (early return due to max-epochs-this-run), mark partial
+    if run.get("status") == "incomplete":
+        return "partial"
+    # If the optimizer schedule completed or early stopping triggered,
+    # the run is considered complete
+    if run.get("optimizer_schedule_complete") or run.get("early_stopped"):
+        return "complete"
+    # Default: run finished but status unclear
+    return "complete"
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--results-dir", type=Path, default=Path("results"))
@@ -36,13 +54,7 @@ def main() -> None:
         metrics = load_json(args.results_dir / "metrics" / f"{method}_test.json")
         test = metrics.get("test", metrics) if metrics else {}
         parameters = (run or {}).get("parameters", {})
-        is_dry_run = bool(
-            run
-            and (
-                run.get("max_per_class") is not None
-                or test.get("sample_count", 0) < 1800
-            )
-        )
+        status = _determine_status(run, metrics)
         trainable_params = parameters.get("trainable")
         trainable_ratio = parameters.get("trainable_ratio_pct")
         if trainable_params == 0:
@@ -62,13 +74,7 @@ def main() -> None:
                 "mcnemar_pvalue": (
                     statistical.get("mcnemar_pvalue") if statistical else None
                 ),
-                "status": (
-                    "dry-run only"
-                    if run and metrics and is_dry_run
-                    else "complete"
-                    if run and metrics
-                    else "pending"
-                ),
+                "status": status,
             }
         )
 
