@@ -97,7 +97,7 @@ $env:USE_TF='0'
 python -m unittest discover -s tests -v
 ```
 
-All 24 tests pass, including real IA³/AdaLoRA adapter save-load roundtrips,
+All 25 tests pass, including real IA³/AdaLoRA adapter save-load roundtrips,
 letterbox aspect-ratio checks, `collect_results` status regressions, RNG-state
-coercion on resume, source-signature comparison and AdaLoRA allocator device
-placement.
+coercion on resume (including the CUDA restore branch without a GPU),
+source-signature comparison and AdaLoRA allocator device placement.

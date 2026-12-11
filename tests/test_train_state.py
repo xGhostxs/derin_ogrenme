@@ -1,6 +1,7 @@
 import random
 import unittest
 from types import SimpleNamespace
+from unittest import mock
 
 import numpy as np
 import torch
@@ -153,6 +154,28 @@ class TrainingStateTests(unittest.TestCase):
         actual = torch.randint(0, 10_000, (4,), generator=generator)
 
         self.assertTrue(torch.equal(actual, expected))
+
+    def test_restore_rng_states_passes_cpu_uint8_to_cuda(self):
+        generator = torch.Generator().manual_seed(5)
+        state = {
+            "loader_rng_state": generator.get_state().to(torch.int64),
+            "python_rng_state": random.getstate(),
+            "numpy_rng_state": np.random.get_state(),
+            "torch_rng_state": torch.get_rng_state().to(torch.int64),
+            "cuda_rng_states": [torch.arange(8, dtype=torch.int64)],
+        }
+
+        with mock.patch("scripts.train.torch.cuda.set_rng_state_all") as setter:
+            restore_rng_states(
+                train_loader_generator=generator,
+                state=state,
+                device=torch.device("cuda"),
+            )
+
+        passed = setter.call_args.args[0]
+        self.assertEqual(len(passed), 1)
+        self.assertEqual(passed[0].dtype, torch.uint8)
+        self.assertEqual(passed[0].device.type, "cpu")
 
     def test_signatures_match_allows_only_source_sha256_mismatch(self):
         stored = {
