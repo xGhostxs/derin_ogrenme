@@ -64,6 +64,32 @@ python scripts/train.py --method adalora --epochs 2 --batch-size 1 --max-per-cla
 The resume test uses 6 optimizer steps per epoch and therefore reaches the
 12-step AdaLoRA schedule exactly.
 
+## CUDA resume fix (CPU integration evidence, commit `b730a36`)
+
+The T4 run exposed `TypeError: RNG state must be a torch.ByteTensor` when
+resuming a CUDA checkpoint: `torch.load(..., map_location=device)` moved the
+CPU-side RNG states to the GPU. The fix loads resume state on CPU and coerces
+every RNG state to a CPU `uint8` tensor; restored AdaLoRA allocator tensors are
+moved to the model device.
+
+This was verified with a 2-epoch IA³ run on 1 image per class, batch size 1,
+outside the repository. After epoch 1 the checkpoint's `source_sha256` was
+deliberately replaced with zeros to emulate resuming after a code-only fix:
+
+- Without `--allow-source-mismatch`: the resume was rejected with
+  `ValueError: Resume ayarları mevcut koşuyla eşleşmiyor` and exit code 1.
+- With `--allow-source-mismatch`: resumed from epoch 1 to 2, `global_step`
+  `12 -> 24/24`, `skipped_optimizer_steps=0`, `source_mismatch_allowed=true`,
+  `commit=b730a36d638c72c8cc3b0b50b989abe49b61b06e`, `git_dirty=false`.
+- Final tiny-subset scores (not model performance): test macro-F1 0.1296,
+  accuracy 0.2500, 12 test images. Logs are in
+  `results/validation/resume_fix/logs/`.
+
+On this Windows checkout `data/splits.csv` has CRLF endings, so the local log
+records `split_sha256=c05bdc90...`; the LF-normalized Git/Colab content is
+`501a5c30...`. This is a local checkout artifact; the T4 run on Linux uses the
+frozen LF hash.
+
 ## Tests
 
 ```powershell
@@ -71,5 +97,7 @@ $env:USE_TF='0'
 python -m unittest discover -s tests -v
 ```
 
-All 20 tests pass, including real IA³/AdaLoRA adapter save-load roundtrips,
-letterbox aspect-ratio checks and `collect_results` status regressions.
+All 24 tests pass, including real IA³/AdaLoRA adapter save-load roundtrips,
+letterbox aspect-ratio checks, `collect_results` status regressions, RNG-state
+coercion on resume, source-signature comparison and AdaLoRA allocator device
+placement.
