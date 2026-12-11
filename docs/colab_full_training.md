@@ -127,11 +127,57 @@ PY
 `collect_results` eksik metriği tahmin etmez; iki test tahmini de yoksa
 tablo `pending` kalır.
 
-## 5. Kaggle notu
+## 5. Kaggle (önerilen: 12 saatlik stabil oturum)
 
-Kaggle'da çıktı klasörünü `/kaggle/working/results` yapın ve notebook'u
-bitirmeden önce `results/logs`, `metrics`, `predictions`, `tables`,
-`figures` klasörlerini indirilebilir çıktı olarak bırakın. 12 saatlik
-oturumda 4 epoch'lık parçalar güvenli; oturum biterse aynı komutlarla
-`--resume` kullanın. Drive kadar kalıcı olmadığı için her parça sonunda
-çıktıları indirmek veya Kaggle dataset olarak kaydetmek gerekir.
+Kaggle, Colab'a göre daha uzun ve kesintisiz oturum verir. Tek notebook'u
+GitHub'dan içe aktarın:
+
+1. Kaggle → **Code → New Notebook → File → Import Notebook → GitHub** ve
+   `notebooks/t4_full_training.ipynb` URL'sini yapıştırın.
+2. Sağ panelde **Settings**:
+   - **Accelerator: GPU T4 x2** (notebook tek T4 kullanır)
+   - **Internet: On**
+   - **Persistence: Files only** (veya *Variables and Files*)
+3. **Run All**.
+
+`Persistence: Files only`, `/kaggle/working` içeriğini (repo, `results/` ve
+checkpoint'ler) sonraki oturumlara taşır. Oturum kopsa bile notebook'u yeniden
+açıp **Run All** demek yeterlidir; restore hücresi checkpoint'i bulur ve
+`run_t4_training.py` otomatik `--resume` ekler.
+
+Kalıcılık kapalıysa veya çalışma klasörü sıfırlandıysa:
+
+1. Önceki oturumda üretilen `derin_ogrenme_resume.zip` dosyasını indirin
+   (veya **Save Version** ile notebook çıktısını kaydedin).
+2. Yeni oturumda **Add Input → Your Work / Upload dataset** ile ekleyin.
+3. **Run All**: restore hücresi `/kaggle/input` altındaki `results` ağacını
+   veya resume zip'ini otomatik bulur.
+
+Kaggle'da oturum süresi 12 saat, GPU kotası haftada yaklaşık 30 saattir.
+4 epoch'lık parçalar rahat sığar. Aynı notebook'un iki oturumunu aynı anda
+çalıştırmayın; iki süreç aynı checkpoint'e yazabilir.
+
+### Colab checkpoint'ini Kaggle'a taşıma (isteğe bağlı)
+
+Kaggle, Colab Drive'ındaki 4 epoch'luk IA³ checkpoint'ini göremez. Sıfırdan
+başlamak istemiyorsanız Colab'da şunu çalıştırıp arşivi Drive'dan indirin:
+
+```python
+import zipfile
+from pathlib import Path
+
+root = Path('/content/drive/MyDrive/derin_ogrenme_proje/results')
+archive = root.parent / 'derin_ogrenme_resume.zip'
+with zipfile.ZipFile(archive, 'w', zipfile.ZIP_DEFLATED) as handle:
+    for name in ('logs', 'checkpoints'):
+        for path in (root / name).rglob('*'):
+            if path.is_file():
+                handle.write(path, path.relative_to(root.parent))
+print(archive, f'{archive.stat().st_size / 1e6:.1f} MB')
+```
+
+Arşivi Kaggle'a **dataset** olarak yükleyip notebook'a input ekleyin; restore
+hücresi `results/checkpoints/.../training_state.pt` dosyasını bulup çalışma
+klasörüne kopyalar. Eski checkpoint'in `source_sha256` değeri farklı olacağı
+için eğitim hücresindeki `--allow-source-mismatch` gereklidir; split, config,
+seed ve epoch kontrolleri yine yapılır.
