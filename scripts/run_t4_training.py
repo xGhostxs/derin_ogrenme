@@ -44,6 +44,7 @@ def train_method(
     results_dir: Path,
     epochs_per_run: int,
     dry_run: bool,
+    allow_source_mismatch: bool = False,
 ) -> bool:
     log_path = results_dir / "logs" / f"{method}_whoi.json"
     checkpoint = (
@@ -84,6 +85,8 @@ def train_method(
         ]
         if checkpoint.exists():
             command.append("--resume")
+            if allow_source_mismatch:
+                command.append("--allow-source-mismatch")
         print(f"RUN ({method}, parça {chunk + 1}/{chunks}): {' '.join(command)}", flush=True)
         if dry_run:
             print("DRY RUN: sonraki parçalar checkpoint varsa --resume ile çağrılır.")
@@ -155,6 +158,14 @@ def main() -> None:
         help="Eğitimden sonra değerlendirme/Grad-CAM/tablo adımlarını atla.",
     )
     parser.add_argument(
+        "--allow-source-mismatch",
+        action="store_true",
+        help=(
+            "Kod güncellemesinden sonra eski checkpoint'ten devam et. "
+            "Split/config/seed gibi diğer imza alanları yine kontrol edilir."
+        ),
+    )
+    parser.add_argument(
         "--dry-run",
         action="store_true",
         help="Komutları yaz, eğitimi başlatma.",
@@ -170,7 +181,11 @@ def main() -> None:
     completed = {}
     for method in args.methods:
         completed[method] = train_method(
-            method, results_dir, args.epochs_per_run, args.dry_run
+            method,
+            results_dir,
+            args.epochs_per_run,
+            args.dry_run,
+            allow_source_mismatch=args.allow_source_mismatch,
         )
 
     if args.dry_run:

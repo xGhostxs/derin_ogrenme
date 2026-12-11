@@ -56,6 +56,14 @@ def parse_args() -> argparse.Namespace:
         help="Override the config's pretrained-weight setting.",
     )
     parser.add_argument("--resume", action="store_true")
+    parser.add_argument(
+        "--allow-source-mismatch",
+        action="store_true",
+        help=(
+            "Resume despite a different source_sha256 (for example after pulling "
+            "a resume bug fix). All other run signature fields are still checked."
+        ),
+    )
     parser.add_argument("--output-dir", type=Path, default=ROOT / "results")
     return parser.parse_args()
 
@@ -221,6 +229,57 @@ def get_source_sha256(config_path: Path) -> str:
     return digest.hexdigest()
 
 
+def signatures_match(
+    resume_signature: object,
+    run_signature: dict,
+    *,
+    allow_source_mismatch: bool = False,
+) -> bool:
+    """Compare a stored resume signature with the current run signature.
+
+    ``--allow-source-mismatch`` ignores only ``source_sha256``; split, config,
+    epochs, batch size, seed and device must still match exactly.
+    """
+    if not isinstance(resume_signature, dict):
+        return False
+    stored = dict(resume_signature)
+    current = dict(run_signature)
+    if allow_source_mismatch:
+        stored.pop("source_sha256", None)
+        current.pop("source_sha256", None)
+    return stored == current
+
+
+def as_cpu_rng_state(state: object) -> torch.Tensor:
+    """Coerce an RNG state into the CPU ``uint8`` tensor torch expects.
+
+    Checkpoints written on GPU contain CPU-side RNG states as well. Loading
+    them with ``map_location="cuda"`` moves those tensors to the GPU, where
+    ``Generator.set_state`` and ``torch.set_rng_state`` reject them.
+    """
+    if not isinstance(state, torch.Tensor):
+        raise TypeError(f"RNG state must be a tensor, got {type(state)!r}")
+    return state.detach().to(device="cpu", dtype=torch.uint8)
+
+
+def restore_rng_states(
+    *,
+    train_loader_generator: torch.Generator,
+    state: dict,
+    device: torch.device,
+) -> None:
+    """Restore every RNG source saved in a training checkpoint."""
+    train_loader_generator.set_state(as_cpu_rng_state(state["loader_rng_state"]))
+    random.setstate(state["python_rng_state"])
+    np.random.set_state(state["numpy_rng_state"])
+    torch.set_rng_state(as_cpu_rng_state(state["torch_rng_state"]))
+    cuda_states = state.get("cuda_rng_states")
+    if device.type == "cuda" and cuda_states is not None:
+        torch.cuda.set_rng_state_all(
+            [as_cpu_rng_state(item) for item in cuda_states]
+        )
+
+
 def get_git_metadata() -> dict[str, str | bool | None]:
     try:
         commit = subprocess.check_output(
@@ -307,10 +366,18 @@ def restore_adalora_allocator_state(model, state: dict | None) -> None:
     allocator_state = state.get("allocator")
     if allocator_state is None or "rank_pattern" not in state:
         raise ValueError("AdaLoRA resume state eksik allocator/rank pattern içeriyor")
+    device = next(model.parameters()).device
     for field in ("ipt", "exp_avg_ipt", "exp_avg_unc"):
         if field not in allocator_state:
             raise ValueError(f"AdaLoRA resume state eksik alan içeriyor: {field}")
-        setattr(allocator, field, allocator_state[field])
+        setattr(
+            allocator,
+            field,
+            {
+                name: value.to(device=device)
+                for name, value in allocator_state[field].items()
+            },
+        )
     model.peft_config["default"].rank_pattern = state["rank_pattern"]
 
 
@@ -460,13 +527,18 @@ def main() -> None:
             raise FileNotFoundError(f"Resume state yok: {state_path}")
         resume_state = torch.load(
             state_path,
-            map_location=device,
+            map_location="cpu",
             weights_only=False,
         )
-        if resume_state.get("run_signature") != run_signature:
+        if not signatures_match(
+            resume_state.get("run_signature"),
+            run_signature,
+            allow_source_mismatch=args.allow_source_mismatch,
+        ):
             raise ValueError(
                 "Resume ayarları mevcut koşuyla eşleşmiyor. "
-                "Aynı split, seed, epoch, batch, config ve device kullanılmalı."
+                "Aynı split, seed, epoch, batch, config ve device kullanılmalı. "
+                "Yalnızca kod sürümü değiştiyse --allow-source-mismatch kullanın."
             )
         if "adapter_state" not in resume_state:
             raise ValueError(
@@ -540,12 +612,11 @@ def main() -> None:
         epochs_without_improvement = resume_state["epochs_without_improvement"]
         history = resume_state["history"]
         adalora_rank_history = resume_state.get("adalora_rank_history", [])
-        train_loader_generator.set_state(resume_state["loader_rng_state"])
-        random.setstate(resume_state["python_rng_state"])
-        np.random.set_state(resume_state["numpy_rng_state"])
-        torch.set_rng_state(resume_state["torch_rng_state"])
-        if device.type == "cuda" and resume_state["cuda_rng_states"] is not None:
-            torch.cuda.set_rng_state_all(resume_state["cuda_rng_states"])
+        restore_rng_states(
+            train_loader_generator=train_loader_generator,
+            state=resume_state,
+            device=device,
+        )
         restore_adalora_allocator_state(
             model, resume_state.get("adalora_allocator")
         )
@@ -703,6 +774,9 @@ def main() -> None:
             "split_sha256": split_sha256,
             "run_signature": run_signature,
             "source_sha256": source_sha256,
+            "source_mismatch_allowed": bool(
+                args.resume and args.allow_source_mismatch
+            ),
             **git_metadata,
             "adapter_state": capture_adapter_state(model),
             "adalora_allocator": capture_adalora_allocator_state(model),
@@ -746,6 +820,9 @@ def main() -> None:
             "data_split_sha256": split_sha256,
             **git_metadata,
             "source_sha256": source_sha256,
+            "source_mismatch_allowed": bool(
+                args.resume and args.allow_source_mismatch
+            ),
             "device": str(device),
             "epochs_completed": len(history),
             "total_epochs": epochs,
@@ -878,6 +955,9 @@ def main() -> None:
         "data_split_sha256": split_sha256,
         **git_metadata,
         "source_sha256": source_sha256,
+        "source_mismatch_allowed": bool(
+            args.resume and args.allow_source_mismatch
+        ),
         "device": str(device),
         "epochs_completed": len(history),
         "total_epochs": epochs,

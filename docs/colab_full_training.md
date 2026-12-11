@@ -26,6 +26,18 @@ drive.mount('/content/drive')
 PR birleştikten sonra `--branch cankat/fix-salih-pipeline` yerine `main`
 kullanın.
 
+Daha önce açılmış bir Colab klonunuz varsa notebook'u yeniden çalıştırmadan
+önce kodu güncelleyin; aksi halde resume düzeltmesi uygulanmaz:
+
+```bash
+!git -C /content/derin-ogrenme-proje pull --ff-only
+```
+
+Bu güncelleme mevcut checkpoint'i silmez. Kod sürümü değiştiği için
+`source_sha256` farklı görünür; aşağıdaki `--allow-source-mismatch` bayrağı
+yalnızca bu farkı yok sayar. Split, config, seed, epoch, batch ve device
+kontrolleri yine birebir yapılır.
+
 Kalıcı çıktı klasörü:
 
 ```bash
@@ -59,7 +71,7 @@ bir parça tekrar edilir.
 ```bash
 for i in 1 2 3 4 5; do
   if [ -f "$RESULTS/checkpoints/ia3_whoi/last/training_state.pt" ]; then
-    EXTRA=--resume
+    EXTRA="--resume --allow-source-mismatch"
   else
     EXTRA=
   fi
@@ -76,7 +88,7 @@ kurulur ve `--resume` rank allocator durumunu da geri yükler.
 ```bash
 for i in 1 2 3 4 5; do
   if [ -f "$RESULTS/checkpoints/adalora_whoi/last/training_state.pt" ]; then
-    EXTRA=--resume
+    EXTRA="--resume --allow-source-mismatch"
   else
     EXTRA=
   fi

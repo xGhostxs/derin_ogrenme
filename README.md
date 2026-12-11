@@ -159,7 +159,10 @@ python scripts\train.py --method adalora --max-epochs-this-run 2 --resume --outp
 
 Resume; yöntem, config, seed, split hash'i, batch/accumulation, toplam epoch,
 pretrained seçimi, device türü ve eğitim kaynak kodu hash'i aynı olduğunda
-kabul edilir. AdaLoRA rank maskesi ve önem/belirsizlik birikimleri,
+kabul edilir. Yalnızca kod sürümü değiştiyse (örneğin bir resume hatası
+düzeltildikten sonra) `--allow-source-mismatch` eklenir; bu bayrak yalnızca
+kaynak kodu hash'ini yok sayar, diğer tüm alanlar yine birebir eşleşmelidir.
+AdaLoRA rank maskesi ve önem/belirsizlik birikimleri,
 optimizer/scheduler ve RNG durumları checkpoint'e yazılır. Geçen süre ve
 gözlenen en yüksek VRAM de oturumlar arasında biriktirilir. AdaLoRA'da early
 stopping, rank bütçesi final ayırma eşiğine gelene kadar uygulanmaz. AMP
