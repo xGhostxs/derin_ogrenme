@@ -79,6 +79,7 @@ def build_model(
     lora_alpha: int = 16,
     lora_dropout: float = 0.05,
     delta_t: int = 10,
+    model_name: str = MODEL_NAME,
 ) -> PeftModel:
     """Build an EVA-02-Base model with an IA^3 or AdaLoRA adapter.
 
@@ -107,15 +108,19 @@ def build_model(
         Dropout probability for LoRA layers (default: config lora_dropout).
     delta_t:
         AdaLoRA temperature schedule parameter (default: config delta_t).
+    model_name:
+        timm model identifier (default: :data:`MODEL_NAME`).
     """
     method = method.lower().strip()
     if method not in {"ia3", "adalora"}:
         raise ValueError(f"Bilinmeyen yöntem: {method!r}. Seçenekler: 'ia3', 'adalora'.")
+    if not model_name:
+        raise ValueError("model_name boş olamaz")
 
     base = base_model
     if base is None:
         base = timm.create_model(
-            MODEL_NAME,
+            model_name,
             pretrained=pretrained,
             num_classes=num_classes,
         )

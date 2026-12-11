@@ -107,6 +107,9 @@ def write_epoch_logs(path: Path, history: list[dict]) -> None:
         "learning_rate",
         "global_step",
         "skipped_optimizer_steps",
+        "adalora_rank_sum",
+        "adalora_rank_min",
+        "adalora_rank_max",
     ]
     with path.open("w", encoding="utf-8", newline="") as handle:
         writer = csv.DictWriter(handle, fieldnames=fields)
@@ -133,6 +136,7 @@ def limited_split(rows: list[dict], class_names: list[str], cap: int, seed: int)
 def make_run_signature(
     *,
     method: str,
+    model_name: str,
     repo: str,
     split_sha256: str,
     class_names: list[str],
@@ -149,6 +153,7 @@ def make_run_signature(
 ) -> dict:
     return {
         "method": method,
+        "model_name": model_name,
         "repo": repo,
         "split_sha256": split_sha256,
         "class_names": class_names,
@@ -309,6 +314,25 @@ def restore_adalora_allocator_state(model, state: dict | None) -> None:
     model.peft_config["default"].rank_pattern = state["rank_pattern"]
 
 
+def effective_rank_snapshot(model) -> dict[str, int] | None:
+    """Return effective AdaLoRA rank per layer, or ``None`` for other methods.
+
+    PEFT keeps ``SVDLinear.ranknum`` at ``init_r``; the allocated budget is
+    encoded by zeroed entries in ``lora_E``.  Count non-zero entries, matching
+    the measurement used by ``scripts/smoke_test.py``.
+    """
+    ranks: dict[str, int] = {}
+    for name, module in model.named_modules():
+        lora_e = getattr(module, "lora_E", None)
+        if lora_e is None or not hasattr(lora_e, "items"):
+            continue
+        for adapter_name, parameter in lora_e.items():
+            ranks[f"{name}.{adapter_name}"] = int(
+                (parameter.detach() != 0).sum().item()
+            )
+    return ranks or None
+
+
 def main() -> None:
     args = parse_args()
     config_path = args.config or (ROOT / "configs" / f"{args.method}.yaml")
@@ -318,6 +342,14 @@ def main() -> None:
         if args.pretrained is None
         else args.pretrained
     )
+    model_name = str(config.get("model_name", MODEL_NAME))
+    adalora_kwargs = {
+        "init_r": int(config.get("init_r", 12)),
+        "target_r": int(config.get("target_r", 8)),
+        "lora_alpha": int(config.get("lora_alpha", 16)),
+        "lora_dropout": float(config.get("lora_dropout", 0.05)),
+        "delta_t": int(config.get("delta_t", 10)),
+    }
     seed = args.seed if args.seed is not None else int(config.get("seed", 42))
     set_seed(seed)
 
@@ -394,6 +426,7 @@ def main() -> None:
     source_sha256 = get_source_sha256(config_path)
     run_signature = make_run_signature(
         method=args.method,
+        model_name=model_name,
         repo=args.repo,
         split_sha256=split_sha256,
         class_names=class_names,
@@ -454,6 +487,8 @@ def main() -> None:
             total_step=total_step if args.method == "adalora" else None,
             pretrained=pretrained,
             verbose=False,
+            model_name=model_name,
+            **adalora_kwargs,
         )
         model = model.to(device)
         restore_adapter_state(model, resume_state["adapter_state"])
@@ -464,6 +499,8 @@ def main() -> None:
             total_step=total_step if args.method == "adalora" else None,
             pretrained=pretrained,
             verbose=True,
+            model_name=model_name,
+            **adalora_kwargs,
         ).to(device)
     parameter_stats = count_parameters(model)
 
@@ -491,6 +528,7 @@ def main() -> None:
     best_val_f1 = -1.0
     epochs_without_improvement = 0
     history: list[dict] = []
+    adalora_rank_history: list[dict] = []
     if args.resume:
         optimizer.load_state_dict(resume_state["optimizer"])
         scheduler.load_state_dict(resume_state["scheduler"])
@@ -501,6 +539,7 @@ def main() -> None:
         best_val_f1 = resume_state["best_val_f1"]
         epochs_without_improvement = resume_state["epochs_without_improvement"]
         history = resume_state["history"]
+        adalora_rank_history = resume_state.get("adalora_rank_history", [])
         train_loader_generator.set_state(resume_state["loader_rng_state"])
         random.setstate(resume_state["python_rng_state"])
         np.random.set_state(resume_state["numpy_rng_state"])
@@ -603,6 +642,25 @@ def main() -> None:
             "global_step": global_step,
             "skipped_optimizer_steps": skipped_optimizer_steps,
         }
+        if args.method == "adalora":
+            ranks = effective_rank_snapshot(model)
+            if not ranks:
+                raise RuntimeError("AdaLoRA modelinde lora_E katmanları bulunamadı")
+            rank_record = {
+                "epoch": epoch + 1,
+                "global_step": global_step,
+                "rank_sum": sum(ranks.values()),
+                "rank_min": min(ranks.values()),
+                "rank_max": max(ranks.values()),
+            }
+            adalora_rank_history.append(rank_record)
+            record.update(
+                {
+                    "adalora_rank_sum": rank_record["rank_sum"],
+                    "adalora_rank_min": rank_record["rank_min"],
+                    "adalora_rank_max": rank_record["rank_max"],
+                }
+            )
         history.append(record)
         print(
             f"Epoch {epoch + 1}/{epochs} | "
@@ -637,6 +695,7 @@ def main() -> None:
             "best_val_f1": best_val_f1,
             "epochs_without_improvement": epochs_without_improvement,
             "history": history,
+            "adalora_rank_history": adalora_rank_history,
             "skipped_optimizer_steps": skipped_optimizer_steps,
             "optimizer": optimizer.state_dict(),
             "scheduler": scheduler.state_dict(),
@@ -677,15 +736,31 @@ def main() -> None:
         partial_record = {
             "status": "incomplete",
             "method": args.method,
+            "model": model_name,
+            "parameters": parameter_stats,
+            "config": config,
+            "pretrained": pretrained,
+            "config_path": str(config_path),
+            "repo": args.repo,
             "run_signature": run_signature,
             "data_split_sha256": split_sha256,
             **git_metadata,
             "source_sha256": source_sha256,
             "device": str(device),
             "epochs_completed": len(history),
+            "total_epochs": epochs,
+            "max_epochs_this_run": args.max_epochs_this_run,
+            "run_completed": False,
+            "early_stopped": early_stopped,
+            "best_val_macro_f1": best_val_f1,
             "steps_per_epoch": steps_per_epoch,
             "total_step": total_step,
             "global_step": global_step,
+            "batch_size": batch_size,
+            "grad_accum": grad_accum,
+            "train_sampling": "shuffle",
+            "max_per_class": args.max_per_class,
+            "optimizer_schedule_complete": global_step >= total_step,
             "skipped_optimizer_steps": skipped_optimizer_steps,
             "elapsed_sec": round(elapsed_before_resume + time.time() - started, 3),
             "peak_vram_gib": max(
@@ -710,6 +785,9 @@ def main() -> None:
                 )
             },
             "history": history,
+            "adalora_rank_history": (
+                adalora_rank_history if args.method == "adalora" else None
+            ),
         }
         (logs_dir / f"{run_name}.json").write_text(
             json.dumps(partial_record, indent=2, ensure_ascii=False),
@@ -725,7 +803,7 @@ def main() -> None:
         raise RuntimeError("Best validation checkpoint kaydedilmedi")
 
     best_base = timm.create_model(
-        MODEL_NAME,
+        model_name,
         pretrained=pretrained,
         num_classes=num_classes,
     )
@@ -736,7 +814,7 @@ def main() -> None:
     full_metrics = compute_metrics(y_true, y_pred, class_names)
     metrics = {
         "method": args.method,
-        "model": MODEL_NAME,
+        "model": model_name,
         "seed": seed,
         "class_names": class_names,
         "test": {**test_metrics, **full_metrics},
@@ -802,6 +880,10 @@ def main() -> None:
         "source_sha256": source_sha256,
         "device": str(device),
         "epochs_completed": len(history),
+        "total_epochs": epochs,
+        "max_epochs_this_run": args.max_epochs_this_run,
+        "run_completed": True,
+        "early_stopped": early_stopped,
         "steps_per_epoch": steps_per_epoch,
         "total_step": total_step,
         "global_step": global_step,
@@ -814,6 +896,9 @@ def main() -> None:
             None
             if adalora_tfinal is None
             else global_step >= total_step - adalora_tfinal
+        ),
+        "adalora_rank_history": (
+            adalora_rank_history if args.method == "adalora" else None
         ),
         "max_per_class": args.max_per_class,
         "class_counts": {

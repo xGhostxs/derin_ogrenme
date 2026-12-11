@@ -24,20 +24,26 @@ def format_value(value, digits: int = 4) -> str:
 
 def _determine_status(run: dict | None, metrics: dict | None) -> str:
     """Determine run status: partial, complete, dry-run only, or pending."""
+    # A partial record is written when --max-epochs-this-run stops before the
+    # full schedule.  It intentionally has no test metrics yet, so check it
+    # before requiring the metrics file.
+    if run and run.get("status") == "incomplete":
+        return "partial"
     if not run or not metrics:
         return "pending"
     # If max_per_class was used, it's a dry-run
     if run.get("max_per_class") is not None:
         return "dry-run only"
-    # If partial record (early return due to max-epochs-this-run), mark partial
-    if run.get("status") == "incomplete":
-        return "partial"
-    # If the optimizer schedule completed or early stopping triggered,
-    # the run is considered complete
-    if run.get("optimizer_schedule_complete") or run.get("early_stopped"):
+    # If the optimizer schedule completed, early stopping triggered, or the
+    # run explicitly marked itself complete, the run is considered complete.
+    if (
+        run.get("run_completed")
+        or run.get("optimizer_schedule_complete")
+        or run.get("early_stopped")
+    ):
         return "complete"
-    # Default: run finished but status unclear
-    return "complete"
+    # Default: run finished but status unclear; do not claim completeness.
+    return "pending"
 
 
 def main() -> None:

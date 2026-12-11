@@ -38,10 +38,10 @@ Görsel: `results/figures/eda_class_distribution.png`.
 
 ## 4. Veri hattı ve eğitim — 1:15 (Salih)
 
-- Gri görüntü → üç kanal → 224×224 → ImageNet normalizasyonu.
-- Eğitimde flip, 180° rotasyon ve hafif crop/kontrast augmentasyonu.
+- Gri görüntü → üç kanal → letterbox 224×224 → ImageNet normalizasyonu.
+- Eğitimde letterbox sonrası flip, 180° rotasyon ve hafif parlaklık/kontrast augmentasyonu.
 - Aynı split ve seed ile IA³/AdaLoRA; AdamW, cosine + warmup, label smoothing.
-- WeightedRandomSampler ile tek dengeleme mekanizması.
+- Sınıflar dengeli olduğu için sampler yok; epoch örnekleri `shuffle=True` ile karıştırılır.
 - Validation macro-F1 ile checkpoint seçimi; test yalnızca son değerlendirme.
 
 Görsel: `scripts/prepare_whoi_data.py` → `scripts/train.py` →

@@ -1,6 +1,7 @@
 # Colab'da torch/torchvision ve CUDA hazır gelir; burada yeniden kurmayın.
 # Yerel kurulum için CUDA sürümünüze uygun tekerlekleri ayrıca kurun.
-# G1 doğrulaması: Python 3.10.11, torch 2.8.0+cpu, timm 1.0.31, peft 0.21.3
+# timm/peft sürümleri README'deki G1 ölçümleriyle aynıdır; torch sürümü
+# ortama göre değişir (yerel CPU veya Colab CUDA tekerleği).
 
 timm==1.0.31
 peft==0.21.3

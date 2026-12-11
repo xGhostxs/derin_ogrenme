@@ -49,7 +49,7 @@ slides/                    # 10 dakikalık konuşma/slayt taslağı
 4. Bağımlılıkları kurun (torch/torchvision Colab'da hazır):
 
 ```bash
-!pip -q install "timm==1.0.31" "peft==0.21.3"
+!pip -q install -r requirements.txt
 ```
 
 5. Hedef modülleri doğrulayın:
@@ -79,7 +79,9 @@ python scripts/smoke_test.py --method both --no-pretrained --steps 2
 ```
 
 `--no-pretrained --steps 2` hızlı yapı testidir; gerçek G1 testi için
-`--pretrained` ve AdaLoRA için `--steps 20` kullanın.
+`--pretrained` ve AdaLoRA için `--steps 20` kullanın. Yerel ortamda
+Transformers'ın TensorFlow/OpenCV algılaması NumPy ile çakışırsa eğitim
+komutundan önce `$env:USE_TF='0'` ayarlayın.
 
 ## G1 kabul kriteri
 
@@ -113,13 +115,17 @@ görüntülerin farklı bölümlere düşmesi olası bir sınırlılıktır.
 EDA; boyut, PIL görüntü modu, gri-ton parlaklık/kontrast dağılımları ve aynı
 pixel hash'inin farklı etiketlerle görünmesi kontrollerini içerir. Hash
 çakışması kontrolü tüm olası etiket gürültüsünü tespit etmez; görsel uzman
-incelemesinin yerini tutmaz. Validation/test görüntüleri kırpılmadan
-`Resize((224, 224))` ile kareye dönüştürülür.
+incelemesinin yerini tutmaz. Tüm görüntüler en-boy oranı korunarak letterbox
+ile 224×224'e getirilir: uzun kenar 224 piksele ölçeklenir, kısa kenar siyah
+dolgu ile tamamlanır ve hiçbir kenar kırpılmaz. Eğitimde letterbox sonrası
+çevirme, 180° döndürme ve hafif parlaklık/kontrast augmentasyonu uygulanır;
+validation/test yalnızca letterbox ve normalizasyon kullanır.
 
 Hazırlanan seed-42 split: **8.400 / 1.800 / 1.800** görüntü, 12 sınıfın
 her birinde **700 / 150 / 150**. Manifest taramasında 12.000 seçili görüntüde
 duplicate veya bozuk örnek bulunmadı. `data/splits.csv` SHA-256:
-`c05bdc90c2786cbf27dcaba2150d618d944656abdb3581c57f8a44c9cfbe7d80`.
+`501a5c304549ee6b5b3e2e9b81941c45732d093e572beb06a9ec85f11d1ee205`
+(LF satır sonları; `.gitattributes` ile sabitlenir).
 
 Önce gerçek verili kısa uçtan uca doğrulama (AdaLoRA'da en az 10 optimizer
 adımı; bu ayar sınıf başına en fazla 2 görüntü ve batch size 1 kullanır):
@@ -129,22 +135,26 @@ python scripts\train.py --method ia3 --epochs 1 --batch-size 1 --max-per-class 2
 python scripts\train.py --method adalora --epochs 1 --batch-size 1 --max-per-class 2 --output-dir results/dryrun
 ```
 
+CPU'da yapılan son doğrulama koşularının küçük log/metric kopyaları
+`results/validation/` altında tutulur. Bunlar performans sonucu değildir;
+yalnızca veri, checkpoint ve resume hattının çalıştığını gösterir.
+
 Tam eğitim için `--max-per-class` seçeneğini kaldırın. Model configleri
 `configs/ia3.yaml` ve `configs/adalora.yaml` içindedir; çalıştırmaların ikisi
 de aynı `data/splits.csv` kullanmalıdır:
 
 ```powershell
-python scripts\train.py --method ia3 --output-dir results/dryrun
-python scripts\train.py --method adalora --output-dir results/dryrun
-python scripts\train.py --method ia3 --resume --output-dir results/dryrun
+python scripts\train.py --method ia3 --output-dir results
+python scripts\train.py --method adalora --output-dir results
+python scripts\train.py --method ia3 --resume --output-dir results
 ```
 
 Oturum süre sınırı olan ortamlarda tam schedule'ı koruyarak epoch bazında
 parçalı çalıştırma ve sürdürme mümkündür:
 
 ```powershell
-python scripts\train.py --method adalora --max-epochs-this-run 2 --output-dir results/dryrun
-python scripts\train.py --method adalora --max-epochs-this-run 2 --resume --output-dir results/dryrun
+python scripts\train.py --method adalora --max-epochs-this-run 2 --output-dir results
+python scripts\train.py --method adalora --max-epochs-this-run 2 --resume --output-dir results
 ```
 
 Resume; yöntem, config, seed, split hash'i, batch/accumulation, toplam epoch,

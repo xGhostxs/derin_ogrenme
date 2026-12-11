@@ -58,6 +58,7 @@ def main() -> None:
         )
     run_log_path = args.results_dir / "logs" / f"{args.method}_whoi.json"
     run_metadata = json.loads(run_log_path.read_text(encoding="utf-8"))
+    model_name = str(run_metadata.get("model", MODEL_NAME))
 
     class_names, splits, source_dataset = load_prepared_whoi_splits(
         args.repo, args.data_dir
@@ -118,7 +119,7 @@ def main() -> None:
 
     device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
     base = timm.create_model(
-        MODEL_NAME,
+        model_name,
         pretrained=bool(run_metadata.get("pretrained", True)),
         num_classes=len(class_names),
     )
@@ -177,6 +178,7 @@ def main() -> None:
     plt.close(figure)
     metadata = {
         "method": args.method,
+        "model": model_name,
         "target_layer": "blocks[-1].norm1",
         "correct_examples": len(correct_examples),
         "incorrect_examples": len(wrong_examples),
