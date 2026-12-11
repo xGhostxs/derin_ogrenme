@@ -185,9 +185,10 @@ bootstrap macro-F1 farkı güven aralığı ve Grad-CAM galerileri üretilir.
 eksik koşular tahmin edilmez.
 
 **Donanım notu:** EVA-02 büyük bir modeldir. Tam koşular için Colab/Kaggle GPU
-kullanın ve `--output-dir` ile çıktı klasörünü Drive'a yönlendirin. Adım adım
-20 epoch'luk parçalı akış: `docs/colab_full_training.md`. `--resume` aynı split,
-config ve toplam epoch sayısıyla kullanılmalıdır.
+kullanın ve `--output-dir` ile çıktı klasörünü Drive'a yönlendirin. Hazır T4
+notebook'u: `notebooks/t4_full_training.ipynb`; adım adım 20 epoch'luk parçalı
+akış: `docs/colab_full_training.md`. `--resume` aynı split, config ve toplam
+epoch sayısıyla kullanılmalıdır.
 
 ## G1 ölçümleri (Colab T4 GPU, 24 Kasım 2026)
 

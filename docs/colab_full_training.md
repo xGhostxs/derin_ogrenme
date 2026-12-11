@@ -4,6 +4,9 @@ Bu not, tam IA³ ve AdaLoRA koşularını oturum sınırı olan GPU ortamlarınd
 kaybetmeden çalıştırmak içindir. Küçük doğrulama koşuları `results/validation/`
 altındadır; buradaki komutlar gerçek 8.400/1.800/1.800 split'ini kullanır.
 
+Hazır notebook: `notebooks/t4_full_training.ipynb`. Notebook, aşağıdaki
+komutları tek hücrede çalıştıran `scripts/run_t4_training.py` betiğini kullanır.
+
 ## 1. Colab hazırlığı
 
 Runtime türünü **GPU** yapın. Drive'ı bağlayıp repoyu klonlayın:
