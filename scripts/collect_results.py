@@ -170,18 +170,18 @@ def main() -> None:
         total = row["total_epochs"]
         if completed is None or total is None:
             continue
+        skipped = row["skipped_optimizer_steps"] or 0
+        suffix = (
+            f"; {skipped} optimizer step(s) skipped by AMP overflow"
+            if skipped
+            else ""
+        )
         if row["early_stopped"] and completed < total:
             notes.append(
                 f"{row['method'].upper()} early stopped at epoch {completed}/{total} "
-                "after validation macro-F1 stopped improving."
+                f"after validation macro-F1 stopped improving{suffix}."
             )
         elif completed == total:
-            skipped = row["skipped_optimizer_steps"] or 0
-            suffix = (
-                f"; {skipped} optimizer step(s) skipped by AMP overflow"
-                if skipped
-                else ""
-            )
             notes.append(
                 f"{row['method'].upper()} completed {completed}/{total} epochs{suffix}."
             )

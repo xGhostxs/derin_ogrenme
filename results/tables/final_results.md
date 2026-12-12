@@ -9,5 +9,5 @@ Numbers are collected from `results/logs/` and `results/metrics/`; missing runs 
 
 AdaLoRA minus IA³ test macro-F1 difference: 0.0201 (bootstrap 95% CI 0.0098 to 0.0297); McNemar p=0.000106774.
 
-IA3 early stopped at epoch 17/20 after validation macro-F1 stopped improving.
+IA3 early stopped at epoch 17/20 after validation macro-F1 stopped improving; 1 optimizer step(s) skipped by AMP overflow.
 ADALORA completed 20/20 epochs; 2 optimizer step(s) skipped by AMP overflow.

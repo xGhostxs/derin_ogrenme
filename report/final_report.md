@@ -236,11 +236,14 @@ doğru gerekçeyle karar verdiğinin kanıtı değildir.
 
 IA³ koşusu 17/20 epoch'ta tamamlanmıştır; `early_stopped=true`,
 `optimizer_schedule_complete=false`, `global_step=4.470/5.260`. Test metrikleri
-en iyi validation checkpoint'inden (epoch 13) hesaplanmıştır. AdaLoRA koşusu
-20/20 epoch'u tamamlamıştır; logdaki `early_stopped=true` bayrağı, patience
-eşiğinin son epoch'ta dolmasından kaynaklanır, epoch sayısını kısaltmamıştır.
-AdaLoRA'da AMP overflow nedeniyle 2 optimizer adımı atlanmıştır; bu nedenle
-`global_step=5.258/5.260` ve `skipped_optimizer_steps=2`'dir.
+en iyi validation checkpoint'inden (epoch 13) hesaplanmıştır. IA³'te de 1
+optimizer adımı AMP overflow nedeniyle atlanmıştır: 17 epoch × 263 adım =
+4.471 beklenirken `global_step=4.470` ve `skipped_optimizer_steps=1`'dir.
+AdaLoRA koşusu 20/20 epoch'u tamamlamıştır; logdaki `early_stopped=true`
+bayrağı, patience eşiğinin son epoch'ta dolmasından kaynaklanır, epoch sayısını
+kısaltmamıştır. AdaLoRA'da AMP overflow nedeniyle 2 optimizer adımı
+atlanmıştır; bu nedenle `global_step=5.258/5.260` ve
+`skipped_optimizer_steps=2`'dir.
 
 Bu nedenle iki yöntem arasındaki karşılaştırma **eşit epoch bütçeli değildir**.
 IA³'ün erken durması, 20 epoch zorlanması durumunda test sonucunun ne olacağını

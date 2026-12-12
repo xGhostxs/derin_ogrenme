@@ -53,7 +53,8 @@ Görsel: `results/figures/eda_class_distribution.png`.
 - Validation macro-F1 ile checkpoint seçimi; test yalnızca son değerlendirme.
 - IA³: batch 32, grad accum 1; AdaLoRA: batch 16, grad accum 2. İkisinde de
   263 optimizer adımı/epoch, planlanan 5.260 adım.
-- AMP overflow'da scheduler/allocator ilerletilmez; atlanan adım sayısı loglanır.
+- AMP overflow'da scheduler/allocator ilerletilmez; IA³'te 1, AdaLoRA'da 2
+  optimizer adımı atlandı.
 
 Görsel: `scripts/prepare_whoi_data.py` → `scripts/train.py` →
 `scripts/evaluate.py` akışı.
