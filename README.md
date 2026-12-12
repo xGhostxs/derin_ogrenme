@@ -3,8 +3,10 @@
 Fitoplankton tür sınıflandırması için EVA-02-Base üzerinde iki PEFT yönteminin
 (IA³ ve AdaLoRA) karşılaştırılması.
 
-> Gerçek eğitim/metrikler tamamlanmadan rapor ve sunum sonuç bölümleri taslak
-> durumundadır. Hiçbir deney metriği tahmin edilmemelidir.
+> Gerçek T4 koşuları tamamlandı. AdaLoRA 20/20 epoch; IA³ 17/20'de early
+> stopping (patience 4). Nihai sonuçlar `report/final_report.md`,
+> `slides/proje_sunum.md` ve `results/tables/final_results.md` içindedir.
+> Hiçbir deney metriği tahmin edilmemiştir.
 
 ## Ekip
 
@@ -30,8 +32,8 @@ notebooks/                 # Colab notebook'ları
 configs/                   # IA³ ve AdaLoRA hiperparametreleri
 docs/                      # ekip içi entegrasyon ve devir notları
 results/                   # JSON, figür, checkpoint (checkpoint'ler git dışı)
-report/                    # Sonuç bekleyen rapor taslağı
-slides/                    # 10 dakikalık konuşma/slayt taslağı
+report/final_report.md     # Gerçek koşu sonuçlarıyla nihai rapor
+slides/proje_sunum.md      # 10 dakikalık konuşma/slayt taslağı
 ```
 
 ## Hızlı başlangıç (Colab)
@@ -49,7 +51,7 @@ slides/                    # 10 dakikalık konuşma/slayt taslağı
 4. Bağımlılıkları kurun (torch/torchvision Colab'da hazır):
 
 ```bash
-!pip -q install "timm==1.0.31" "peft==0.21.3"
+!pip -q install -r requirements.txt
 ```
 
 5. Hedef modülleri doğrulayın:
@@ -79,7 +81,9 @@ python scripts/smoke_test.py --method both --no-pretrained --steps 2
 ```
 
 `--no-pretrained --steps 2` hızlı yapı testidir; gerçek G1 testi için
-`--pretrained` ve AdaLoRA için `--steps 20` kullanın.
+`--pretrained` ve AdaLoRA için `--steps 20` kullanın. Yerel ortamda
+Transformers'ın TensorFlow/OpenCV algılaması NumPy ile çakışırsa eğitim
+komutundan önce `$env:USE_TF='0'` ayarlayın.
 
 ## G1 kabul kriteri
 
@@ -89,6 +93,27 @@ python scripts/smoke_test.py --method both --no-pretrained --steps 2
 - [x] AdaLoRA etkin rankı (sıfır olmayan `lora_E`) mask adımlarında değişiyor; `tfinal` sonrası hedef bütçede sabitleniyor.
 - [x] Adapter save/load sonrası logitler `allclose`.
 - [x] `results/g1_smoke_test.json` üretildi.
+
+## Tam eğitim sonuçları (T4)
+
+Gerçek WHOI koşuları tamamlandı; tüm sayılar `results/logs/`,
+`results/metrics/` ve `results/predictions/` altındaki çıktılardan alınmıştır.
+Ayrıntılı rapor: `report/final_report.md`; sunum: `slides/proje_sunum.md`.
+
+| Yöntem | Epoch | Eğitilebilir param. | Val macro-F1 | Test macro-F1 | Balanced acc. | Kappa | Süre | Peak VRAM |
+| :--- | :--- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| IA³ | 17/20 (early stop) | 89.100 | 0,9288 | 0,9257 | 0,9267 | 0,9200 | 2.982,3 s | 5,365 GiB |
+| AdaLoRA | 20/20 | 2.111.484 | 0,9493 | **0,9457** | **0,9461** | **0,9412** | 5.304,4 s | 3,108 GiB |
+
+- AdaLoRA − IA³ test macro-F1 farkı: **+0,0201** (2,01 pp); bootstrap %95 GA
+  **[0,0098; 0,0297]**, McNemar **p = 0,000107**.
+- IA³ validation macro-F1 epoch 13'ten sonra iyileşmediği için 17/20'de early
+  stopping ile durdu; AdaLoRA 20/20 tamamladı. Karşılaştırma eşit epoch veya
+  eşit parametre bütçeli değildir.
+- Test kümesi 1.800 görüntüdür; tahminlerin tamamı `data/splits.csv` içindeki
+  `split=test` satırlarıyla eşleşir, train/validation ile çakışma yoktur.
+- Özet tablo: `results/tables/final_results.md`; istatistik:
+  `results/metrics/statistical_tests.json`.
 
 ## Veri, eğitim ve değerlendirme
 
@@ -113,13 +138,17 @@ görüntülerin farklı bölümlere düşmesi olası bir sınırlılıktır.
 EDA; boyut, PIL görüntü modu, gri-ton parlaklık/kontrast dağılımları ve aynı
 pixel hash'inin farklı etiketlerle görünmesi kontrollerini içerir. Hash
 çakışması kontrolü tüm olası etiket gürültüsünü tespit etmez; görsel uzman
-incelemesinin yerini tutmaz. Validation/test görüntüleri kırpılmadan
-`Resize((224, 224))` ile kareye dönüştürülür.
+incelemesinin yerini tutmaz. Tüm görüntüler en-boy oranı korunarak letterbox
+ile 224×224'e getirilir: uzun kenar 224 piksele ölçeklenir, kısa kenar siyah
+dolgu ile tamamlanır ve hiçbir kenar kırpılmaz. Eğitimde letterbox sonrası
+çevirme, 180° döndürme ve hafif parlaklık/kontrast augmentasyonu uygulanır;
+validation/test yalnızca letterbox ve normalizasyon kullanır.
 
 Hazırlanan seed-42 split: **8.400 / 1.800 / 1.800** görüntü, 12 sınıfın
 her birinde **700 / 150 / 150**. Manifest taramasında 12.000 seçili görüntüde
 duplicate veya bozuk örnek bulunmadı. `data/splits.csv` SHA-256:
-`c05bdc90c2786cbf27dcaba2150d618d944656abdb3581c57f8a44c9cfbe7d80`.
+`501a5c304549ee6b5b3e2e9b81941c45732d093e572beb06a9ec85f11d1ee205`
+(LF satır sonları; `.gitattributes` ile sabitlenir).
 
 Önce gerçek verili kısa uçtan uca doğrulama (AdaLoRA'da en az 10 optimizer
 adımı; bu ayar sınıf başına en fazla 2 görüntü ve batch size 1 kullanır):
@@ -129,27 +158,36 @@ python scripts\train.py --method ia3 --epochs 1 --batch-size 1 --max-per-class 2
 python scripts\train.py --method adalora --epochs 1 --batch-size 1 --max-per-class 2 --output-dir results/dryrun
 ```
 
+CPU'da yapılan son doğrulama koşularının küçük log/metric kopyaları
+`results/validation/` altında tutulur. Bunlar performans sonucu değildir;
+yalnızca veri, checkpoint ve resume hattının çalıştığını gösterir. Nihai T4
+koşularının gerçek log/metrikleri `results/logs/` ve `results/metrics/`
+altındadır; `results/validation/` yalnızca altyapı doğrulamasıdır.
+
 Tam eğitim için `--max-per-class` seçeneğini kaldırın. Model configleri
 `configs/ia3.yaml` ve `configs/adalora.yaml` içindedir; çalıştırmaların ikisi
 de aynı `data/splits.csv` kullanmalıdır:
 
 ```powershell
-python scripts\train.py --method ia3 --output-dir results/dryrun
-python scripts\train.py --method adalora --output-dir results/dryrun
-python scripts\train.py --method ia3 --resume --output-dir results/dryrun
+python scripts\train.py --method ia3 --output-dir results
+python scripts\train.py --method adalora --output-dir results
+python scripts\train.py --method ia3 --resume --output-dir results
 ```
 
 Oturum süre sınırı olan ortamlarda tam schedule'ı koruyarak epoch bazında
 parçalı çalıştırma ve sürdürme mümkündür:
 
 ```powershell
-python scripts\train.py --method adalora --max-epochs-this-run 2 --output-dir results/dryrun
-python scripts\train.py --method adalora --max-epochs-this-run 2 --resume --output-dir results/dryrun
+python scripts\train.py --method adalora --max-epochs-this-run 2 --output-dir results
+python scripts\train.py --method adalora --max-epochs-this-run 2 --resume --output-dir results
 ```
 
 Resume; yöntem, config, seed, split hash'i, batch/accumulation, toplam epoch,
 pretrained seçimi, device türü ve eğitim kaynak kodu hash'i aynı olduğunda
-kabul edilir. AdaLoRA rank maskesi ve önem/belirsizlik birikimleri,
+kabul edilir. Yalnızca kod sürümü değiştiyse (örneğin bir resume hatası
+düzeltildikten sonra) `--allow-source-mismatch` eklenir; bu bayrak yalnızca
+kaynak kodu hash'ini yok sayar, diğer tüm alanlar yine birebir eşleşmelidir.
+AdaLoRA rank maskesi ve önem/belirsizlik birikimleri,
 optimizer/scheduler ve RNG durumları checkpoint'e yazılır. Geçen süre ve
 gözlenen en yüksek VRAM de oturumlar arasında biriktirilir. AdaLoRA'da early
 stopping, rank bütçesi final ayırma eşiğine gelene kadar uygulanmaz. AMP
@@ -174,9 +212,12 @@ bootstrap macro-F1 farkı güven aralığı ve Grad-CAM galerileri üretilir.
 `results/tables/final_results.md` gerçek log/metric dosyalarından toplanır;
 eksik koşular tahmin edilmez.
 
-**Donanım notu:** EVA-02 büyük bir modeldir. Bu makinede CUDA yoksa tam koşular
-çok uzun sürebilir; Colab/Kaggle GPU kullanın ve `--output-dir` ile çıktı
-klasörünü Drive'a yönlendirin. `--resume` aynı split, config ve toplam epoch
+**Donanım notu:** EVA-02 büyük bir modeldir. Nihai T4 koşuları tamamlandı
+(AdaLoRA 20/20; IA³ 17/20 early stop) ve çıktılar `results/` altına işlendi.
+Yeni veya uzun koşular için Colab/Kaggle GPU kullanın ve `--output-dir` ile
+çıktı klasörünü kalıcı diske yönlendirin. Hazır T4 notebook'u:
+`notebooks/t4_full_training.ipynb`; adım adım 20 epoch'luk parçalı akış:
+`docs/colab_full_training.md`. `--resume` aynı split, config ve toplam epoch
 sayısıyla kullanılmalıdır.
 
 ## G1 ölçümleri (Colab T4 GPU, 24 Kasım 2026)

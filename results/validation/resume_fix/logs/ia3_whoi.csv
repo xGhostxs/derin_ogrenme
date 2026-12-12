@@ -1,0 +1,3 @@
+epoch,train_loss,val_loss,val_macro_f1,val_sample_count,learning_rate,global_step,skipped_optimizer_steps,adalora_rank_sum,adalora_rank_min,adalora_rank_max
+1,3.541570703188578,2.630890061457952,0.14047619047619048,12,0.0005341212066823356,12,0,,,
+2,2.4418475131193795,2.4683835804462433,0.05833333333333333,12,0.0,24,0,,,

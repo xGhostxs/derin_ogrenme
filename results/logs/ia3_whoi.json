@@ -1,0 +1,552 @@
+{
+  "method": "ia3",
+  "model": "eva02_base_patch14_224.mim_in22k",
+  "seed": 42,
+  "class_names": [
+    "Thalassionema",
+    "Thalassiosira",
+    "Cylindrotheca",
+    "Prorocentrum",
+    "Cerataulina",
+    "pennate",
+    "Leptocylindrus",
+    "Chaetoceros",
+    "dino30",
+    "Chaetoceros_didymus_flagellate",
+    "Guinardia_delicatula",
+    "Rhizosolenia"
+  ],
+  "test": {
+    "loss": 0.7185171047846476,
+    "macro_f1": 0.9256678970152219,
+    "sample_count": 1800,
+    "accuracy": 0.9266666666666666,
+    "weighted_f1": 0.9256678970152217,
+    "balanced_accuracy": 0.9266666666666667,
+    "cohen_kappa": 0.92,
+    "class_report": {
+      "Thalassionema": {
+        "precision": 0.9932885906040269,
+        "recall": 0.9866666666666667,
+        "f1-score": 0.9899665551839465,
+        "support": 150.0
+      },
+      "Thalassiosira": {
+        "precision": 0.8782051282051282,
+        "recall": 0.9133333333333333,
+        "f1-score": 0.8954248366013072,
+        "support": 150.0
+      },
+      "Cylindrotheca": {
+        "precision": 0.9797297297297297,
+        "recall": 0.9666666666666667,
+        "f1-score": 0.9731543624161074,
+        "support": 150.0
+      },
+      "Prorocentrum": {
+        "precision": 0.9259259259259259,
+        "recall": 1.0,
+        "f1-score": 0.9615384615384616,
+        "support": 150.0
+      },
+      "Cerataulina": {
+        "precision": 0.92,
+        "recall": 0.92,
+        "f1-score": 0.92,
+        "support": 150.0
+      },
+      "pennate": {
+        "precision": 0.9,
+        "recall": 0.96,
+        "f1-score": 0.9290322580645162,
+        "support": 150.0
+      },
+      "Leptocylindrus": {
+        "precision": 0.875968992248062,
+        "recall": 0.7533333333333333,
+        "f1-score": 0.8100358422939068,
+        "support": 150.0
+      },
+      "Chaetoceros": {
+        "precision": 0.948051948051948,
+        "recall": 0.9733333333333334,
+        "f1-score": 0.9605263157894737,
+        "support": 150.0
+      },
+      "dino30": {
+        "precision": 0.9259259259259259,
+        "recall": 0.8333333333333334,
+        "f1-score": 0.8771929824561403,
+        "support": 150.0
+      },
+      "Chaetoceros_didymus_flagellate": {
+        "precision": 0.9865771812080537,
+        "recall": 0.98,
+        "f1-score": 0.9832775919732442,
+        "support": 150.0
+      },
+      "Guinardia_delicatula": {
+        "precision": 0.8950617283950617,
+        "recall": 0.9666666666666667,
+        "f1-score": 0.9294871794871795,
+        "support": 150.0
+      },
+      "Rhizosolenia": {
+        "precision": 0.8904109589041096,
+        "recall": 0.8666666666666667,
+        "f1-score": 0.8783783783783784,
+        "support": 150.0
+      },
+      "accuracy": 0.9266666666666666,
+      "macro avg": {
+        "precision": 0.9265955090998309,
+        "recall": 0.9266666666666667,
+        "f1-score": 0.9256678970152219,
+        "support": 1800.0
+      },
+      "weighted avg": {
+        "precision": 0.926595509099831,
+        "recall": 0.9266666666666666,
+        "f1-score": 0.9256678970152217,
+        "support": 1800.0
+      }
+    },
+    "confusion_matrix": [
+      [
+        148,
+        0,
+        0,
+        0,
+        0,
+        2,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      [
+        0,
+        137,
+        0,
+        1,
+        0,
+        0,
+        0,
+        0,
+        9,
+        0,
+        3,
+        0
+      ],
+      [
+        0,
+        0,
+        145,
+        0,
+        0,
+        2,
+        1,
+        0,
+        0,
+        2,
+        0,
+        0
+      ],
+      [
+        0,
+        0,
+        0,
+        150,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      [
+        0,
+        1,
+        0,
+        0,
+        138,
+        0,
+        3,
+        3,
+        1,
+        0,
+        4,
+        0
+      ],
+      [
+        0,
+        0,
+        0,
+        2,
+        1,
+        144,
+        2,
+        1,
+        0,
+        0,
+        0,
+        0
+      ],
+      [
+        0,
+        0,
+        1,
+        0,
+        8,
+        6,
+        113,
+        1,
+        0,
+        0,
+        7,
+        14
+      ],
+      [
+        1,
+        2,
+        1,
+        0,
+        0,
+        0,
+        0,
+        146,
+        0,
+        0,
+        0,
+        0
+      ],
+      [
+        0,
+        16,
+        0,
+        9,
+        0,
+        0,
+        0,
+        0,
+        125,
+        0,
+        0,
+        0
+      ],
+      [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        3,
+        0,
+        147,
+        0,
+        0
+      ],
+      [
+        0,
+        0,
+        0,
+        0,
+        3,
+        0,
+        0,
+        0,
+        0,
+        0,
+        145,
+        2
+      ],
+      [
+        0,
+        0,
+        1,
+        0,
+        0,
+        6,
+        10,
+        0,
+        0,
+        0,
+        3,
+        130
+      ]
+    ]
+  },
+  "parameters": {
+    "total": 85857048,
+    "trainable": 89100,
+    "trainable_ratio_pct": 0.10377715292517395
+  },
+  "config": {
+    "method": "ia3",
+    "model_name": "eva02_base_patch14_224.mim_in22k",
+    "num_classes": 12,
+    "pretrained": true,
+    "epochs": 20,
+    "batch_size": 32,
+    "grad_accum": 1,
+    "num_workers": 2,
+    "lr": 0.001,
+    "weight_decay": 0.01,
+    "warmup_ratio": 0.05,
+    "label_smoothing": 0.1,
+    "early_stopping_patience": 4,
+    "grad_clip": 1.0,
+    "seed": 42,
+    "amp": true
+  },
+  "pretrained": true,
+  "config_path": "/content/derin-ogrenme-proje/configs/ia3.yaml",
+  "repo": "nf-whoi/whoi-plankton-small",
+  "data_split_sha256": "501a5c304549ee6b5b3e2e9b81941c45732d093e572beb06a9ec85f11d1ee205",
+  "commit": "ff16d252b1780dd72fe8306ad4db82edb5b0b87d",
+  "git_dirty": false,
+  "source_sha256": "65fa5698338b47f19db7b10088fb670781d3775f79c51f7943c9ac1b84f403b8",
+  "source_mismatch_allowed": true,
+  "device": "cuda",
+  "epochs_completed": 17,
+  "total_epochs": 20,
+  "max_epochs_this_run": 4,
+  "run_completed": true,
+  "early_stopped": true,
+  "steps_per_epoch": 263,
+  "total_step": 5260,
+  "global_step": 4470,
+  "batch_size": 32,
+  "grad_accum": 1,
+  "train_sampling": "shuffle",
+  "skipped_optimizer_steps": 1,
+  "optimizer_schedule_complete": false,
+  "adalora_rank_schedule_reached_target": null,
+  "adalora_rank_history": null,
+  "max_per_class": null,
+  "class_counts": {
+    "train": {
+      "Cerataulina": 700,
+      "Thalassionema": 700,
+      "Leptocylindrus": 700,
+      "dino30": 700,
+      "pennate": 700,
+      "Prorocentrum": 700,
+      "Guinardia_delicatula": 700,
+      "Thalassiosira": 700,
+      "Cylindrotheca": 700,
+      "Chaetoceros_didymus_flagellate": 700,
+      "Chaetoceros": 700,
+      "Rhizosolenia": 700
+    },
+    "val": {
+      "Chaetoceros_didymus_flagellate": 150,
+      "Thalassionema": 150,
+      "Rhizosolenia": 150,
+      "Guinardia_delicatula": 150,
+      "dino30": 150,
+      "Cerataulina": 150,
+      "Thalassiosira": 150,
+      "Prorocentrum": 150,
+      "pennate": 150,
+      "Cylindrotheca": 150,
+      "Leptocylindrus": 150,
+      "Chaetoceros": 150
+    },
+    "test": {
+      "Guinardia_delicatula": 150,
+      "Chaetoceros": 150,
+      "Thalassionema": 150,
+      "Cylindrotheca": 150,
+      "Prorocentrum": 150,
+      "Rhizosolenia": 150,
+      "dino30": 150,
+      "Thalassiosira": 150,
+      "pennate": 150,
+      "Chaetoceros_didymus_flagellate": 150,
+      "Cerataulina": 150,
+      "Leptocylindrus": 150
+    }
+  },
+  "elapsed_sec": 2982.269,
+  "peak_vram_gib": 5.365017890930176,
+  "best_val_macro_f1": 0.9288285744293793,
+  "history": [
+    {
+      "epoch": 1,
+      "train_loss": 1.4156144008182343,
+      "val_loss": 1.0014531246821086,
+      "val_macro_f1": 0.8012495142816798,
+      "val_sample_count": 1800,
+      "learning_rate": 0.001,
+      "global_step": 262,
+      "skipped_optimizer_steps": 1
+    },
+    {
+      "epoch": 2,
+      "train_loss": 0.858318658215659,
+      "val_loss": 0.896136351691352,
+      "val_macro_f1": 0.8467949373284757,
+      "val_sample_count": 1800,
+      "learning_rate": 0.0009932322941906126,
+      "global_step": 525,
+      "skipped_optimizer_steps": 1
+    },
+    {
+      "epoch": 3,
+      "train_loss": 0.7774330933888753,
+      "val_loss": 0.8136795149909125,
+      "val_macro_f1": 0.8827867676663318,
+      "val_sample_count": 1800,
+      "learning_rate": 0.0009730105959709179,
+      "global_step": 788,
+      "skipped_optimizer_steps": 1
+    },
+    {
+      "epoch": 4,
+      "train_loss": 0.7403758649598985,
+      "val_loss": 0.7950858232710096,
+      "val_macro_f1": 0.8858667010971663,
+      "val_sample_count": 1800,
+      "learning_rate": 0.0009398864017397337,
+      "global_step": 1051,
+      "skipped_optimizer_steps": 1
+    },
+    {
+      "epoch": 5,
+      "train_loss": 0.7127958881287347,
+      "val_loss": 0.7730122028456794,
+      "val_macro_f1": 0.8928126238541724,
+      "val_sample_count": 1800,
+      "learning_rate": 0.0008947632531673566,
+      "global_step": 1314,
+      "skipped_optimizer_steps": 1
+    },
+    {
+      "epoch": 6,
+      "train_loss": 0.6974724942161923,
+      "val_loss": 0.7235762156380547,
+      "val_macro_f1": 0.9219180398325321,
+      "val_sample_count": 1800,
+      "learning_rate": 0.0008388719921195718,
+      "global_step": 1577,
+      "skipped_optimizer_steps": 1
+    },
+    {
+      "epoch": 7,
+      "train_loss": 0.6828798190752665,
+      "val_loss": 0.7429016841782464,
+      "val_macro_f1": 0.916298536079141,
+      "val_sample_count": 1800,
+      "learning_rate": 0.000773737186500119,
+      "global_step": 1840,
+      "skipped_optimizer_steps": 1
+    },
+    {
+      "epoch": 8,
+      "train_loss": 0.6709038968313308,
+      "val_loss": 0.7532436217202081,
+      "val_macro_f1": 0.9094978203245457,
+      "val_sample_count": 1800,
+      "learning_rate": 0.0007011355440125314,
+      "global_step": 2103,
+      "skipped_optimizer_steps": 1
+    },
+    {
+      "epoch": 9,
+      "train_loss": 0.6639618007342021,
+      "val_loss": 0.7168935942649841,
+      "val_macro_f1": 0.9217217501620499,
+      "val_sample_count": 1800,
+      "learning_rate": 0.000623047448205513,
+      "global_step": 2366,
+      "skipped_optimizer_steps": 1
+    },
+    {
+      "epoch": 10,
+      "train_loss": 0.6535724574043638,
+      "val_loss": 0.7075011552704705,
+      "val_macro_f1": 0.9242471749219309,
+      "val_sample_count": 1800,
+      "learning_rate": 0.0005416029387722063,
+      "global_step": 2629,
+      "skipped_optimizer_steps": 1
+    },
+    {
+      "epoch": 11,
+      "train_loss": 0.6493012191000439,
+      "val_loss": 0.7005987283918592,
+      "val_macro_f1": 0.9286051979075558,
+      "val_sample_count": 1800,
+      "learning_rate": 0.00045902360961996115,
+      "global_step": 2892,
+      "skipped_optimizer_steps": 1
+    },
+    {
+      "epoch": 12,
+      "train_loss": 0.6438718100956508,
+      "val_loss": 0.705889855225881,
+      "val_macro_f1": 0.9260026508222602,
+      "val_sample_count": 1800,
+      "learning_rate": 0.000377562009579806,
+      "global_step": 3155,
+      "skipped_optimizer_steps": 1
+    },
+    {
+      "epoch": 13,
+      "train_loss": 0.6347300788334438,
+      "val_loss": 0.7029516696929932,
+      "val_macro_f1": 0.9288285744293793,
+      "val_sample_count": 1800,
+      "learning_rate": 0.00029944019874629345,
+      "global_step": 3418,
+      "skipped_optimizer_steps": 1
+    },
+    {
+      "epoch": 14,
+      "train_loss": 0.6305391464914595,
+      "val_loss": 0.7030082310570611,
+      "val_macro_f1": 0.9284850915478415,
+      "val_sample_count": 1800,
+      "learning_rate": 0.00022678913647060028,
+      "global_step": 3681,
+      "skipped_optimizer_steps": 1
+    },
+    {
+      "epoch": 15,
+      "train_loss": 0.6252612885974702,
+      "val_loss": 0.7050540643268162,
+      "val_macro_f1": 0.9259808347415367,
+      "val_sample_count": 1800,
+      "learning_rate": 0.00016159055434442245,
+      "global_step": 3944,
+      "skipped_optimizer_steps": 1
+    },
+    {
+      "epoch": 16,
+      "train_loss": 0.622618776275998,
+      "val_loss": 0.7004082398944431,
+      "val_macro_f1": 0.9286476249874402,
+      "val_sample_count": 1800,
+      "learning_rate": 0.00010562289972814321,
+      "global_step": 4207,
+      "skipped_optimizer_steps": 1
+    },
+    {
+      "epoch": 17,
+      "train_loss": 0.6220677966163272,
+      "val_loss": 0.6994167953067356,
+      "val_macro_f1": 0.927935045377328,
+      "val_sample_count": 1800,
+      "learning_rate": 6.041282434290801e-05,
+      "global_step": 4470,
+      "skipped_optimizer_steps": 1
+    }
+  ]
+}

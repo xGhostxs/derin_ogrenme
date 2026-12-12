@@ -22,22 +22,45 @@ def format_value(value, digits: int = 4) -> str:
     return str(value)
 
 
+def _schedule_label(run: dict | None) -> str:
+    """Describe how far the epoch/optimizer schedule progressed."""
+    if not run:
+        return "—"
+    completed = run.get("epochs_completed")
+    total = run.get("total_epochs")
+    if completed is None or total is None:
+        return "—"
+    label = f"{completed}/{total}"
+    if run.get("early_stopped") and completed < total:
+        return f"{label} (early stop)"
+    skipped = run.get("skipped_optimizer_steps")
+    if skipped:
+        return f"{label} ({skipped} skipped steps)"
+    return f"{label} complete"
+
+
 def _determine_status(run: dict | None, metrics: dict | None) -> str:
     """Determine run status: partial, complete, dry-run only, or pending."""
+    # A partial record is written when --max-epochs-this-run stops before the
+    # full schedule.  It intentionally has no test metrics yet, so check it
+    # before requiring the metrics file.
+    if run and run.get("status") == "incomplete":
+        return "partial"
     if not run or not metrics:
         return "pending"
     # If max_per_class was used, it's a dry-run
     if run.get("max_per_class") is not None:
         return "dry-run only"
-    # If partial record (early return due to max-epochs-this-run), mark partial
-    if run.get("status") == "incomplete":
-        return "partial"
-    # If the optimizer schedule completed or early stopping triggered,
-    # the run is considered complete
-    if run.get("optimizer_schedule_complete") or run.get("early_stopped"):
+    # If the optimizer schedule completed, early stopping triggered, or the
+    # run explicitly marked itself complete, the run is considered complete.
+    if (
+        run.get("run_completed")
+        or run.get("optimizer_schedule_complete")
+        or run.get("early_stopped")
+    ):
         return "complete"
-    # Default: run finished but status unclear
-    return "complete"
+    # Default: run finished but status unclear; do not claim completeness.
+    return "pending"
 
 
 def main() -> None:
@@ -65,6 +88,11 @@ def main() -> None:
                 "method": method,
                 "trainable_params": trainable_params,
                 "trainable_ratio_pct": trainable_ratio,
+                "epochs": _schedule_label(run),
+                "epochs_completed": (run or {}).get("epochs_completed"),
+                "total_epochs": (run or {}).get("total_epochs"),
+                "early_stopped": (run or {}).get("early_stopped"),
+                "skipped_optimizer_steps": (run or {}).get("skipped_optimizer_steps"),
                 "elapsed_sec": (run or {}).get("elapsed_sec"),
                 "peak_vram_gib": (run or {}).get("peak_vram_gib"),
                 "best_val_macro_f1": (run or {}).get("best_val_macro_f1"),
@@ -90,10 +118,10 @@ def main() -> None:
         "Numbers are collected from `results/logs/` and `results/metrics/`; "
         "missing runs are shown as pending, not estimated.",
         "",
-        "| Method | Trainable params | Trainable % | Time (s) | Peak VRAM (GiB) "
-        "| Val macro-F1 | Test macro-F1 | Balanced accuracy | Cohen's kappa "
-        "| McNemar p | Status |",
-        "| :--- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | :--- |",
+        "| Method | Trainable params | Trainable % | Epochs | Time (s) "
+        "| Peak VRAM (GiB) | Val macro-F1 | Test macro-F1 | Balanced accuracy "
+        "| Cohen's kappa | McNemar p | Status |",
+        "| :--- | ---: | ---: | :--- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | :--- |",
     ]
     for row in rows:
         lines.append(
@@ -103,6 +131,7 @@ def main() -> None:
                     row["method"].upper(),
                     format_value(row["trainable_params"], 0),
                     format_value(row["trainable_ratio_pct"]),
+                    row["epochs"],
                     format_value(row["elapsed_sec"], 1),
                     format_value(row["peak_vram_gib"]),
                     format_value(row["best_val_macro_f1"]),
@@ -133,6 +162,31 @@ def main() -> None:
                 "Paired statistical results are pending both test prediction files.",
             ]
         )
+    notes = []
+    for row in rows:
+        if row["status"] != "complete":
+            continue
+        completed = row["epochs_completed"]
+        total = row["total_epochs"]
+        if completed is None or total is None:
+            continue
+        skipped = row["skipped_optimizer_steps"] or 0
+        suffix = (
+            f"; {skipped} optimizer step(s) skipped by AMP overflow"
+            if skipped
+            else ""
+        )
+        if row["early_stopped"] and completed < total:
+            notes.append(
+                f"{row['method'].upper()} early stopped at epoch {completed}/{total} "
+                f"after validation macro-F1 stopped improving{suffix}."
+            )
+        elif completed == total:
+            notes.append(
+                f"{row['method'].upper()} completed {completed}/{total} epochs{suffix}."
+            )
+    if notes:
+        lines.extend(["", *notes])
     output_path = tables_dir / "final_results.md"
     output_path.write_text("\n".join(lines) + "\n", encoding="utf-8")
     print(f"CSV: {csv_path}")

@@ -109,6 +109,7 @@ def main() -> None:
                 "contrast_std",
                 "valid",
             ],
+            lineterminator="\n",
         )
         writer.writeheader()
         for split_name, split in dataset.items():
@@ -237,6 +238,7 @@ def main() -> None:
                 "sha256",
                 "split",
             ],
+            lineterminator="\n",
         )
         writer.writeheader()
         writer.writerows(split_rows)

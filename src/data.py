@@ -35,25 +35,31 @@ EXCLUDED_WHOI_CLASSES = {
 
 
 def _letterbox_resize(image: PIL.Image.Image, target_size: int = _SIZE) -> PIL.Image.Image:
-    """Letterbox resize: scale short side to target_size, pad long side.
+    """Letterbox resize: scale the long side to target_size, pad the short side.
 
-    Expects PIL Image.
-    Returns PIL Image of size (target_size, target_size) with black padding.
+    The whole image is preserved (no cropping), the aspect ratio is kept, and
+    the remaining area is filled with black.  Both wide and tall images are
+    supported.
+
+    Expects a PIL Image.  Returns a PIL Image of size
+    ``(target_size, target_size)``.
     """
     w, h = image.size
-    scale = target_size / min(h, w)
-    new_h, new_w = int(h * scale), int(w * scale)
+    if w < 1 or h < 1:
+        raise ValueError(f"Geçersiz görüntü boyutu: {w}x{h}")
+    scale = target_size / max(h, w)
+    new_w = max(1, min(target_size, int(round(w * scale))))
+    new_h = max(1, min(target_size, int(round(h * scale))))
 
     resized = image.resize((new_w, new_h), resample=PIL.Image.BILINEAR)
 
-    pad_h = target_size - new_h
     pad_w = target_size - new_w
-    top = pad_h // 2
-    bottom = pad_h - top
+    pad_h = target_size - new_h
     left = pad_w // 2
-    right = pad_w - left
+    top = pad_h // 2
 
-    # Create new image with black padding
+    # Create new image with black padding; paste at integer coordinates so
+    # the full resized image is preserved for both wide and tall inputs.
     padded = PIL.Image.new("RGB", (target_size, target_size), (0, 0, 0))
     padded.paste(resized, (left, top))
     return padded
@@ -64,9 +70,7 @@ def build_transform(train: bool = True) -> transforms.Compose:
         return transforms.Compose(
             [
                 transforms.Grayscale(num_output_channels=3),
-                transforms.RandomResizedCrop(
-                    224, scale=(0.75, 1.0), ratio=(0.9, 1.1)
-                ),
+                _letterbox_resize,
                 transforms.RandomHorizontalFlip(p=0.5),
                 transforms.RandomVerticalFlip(p=0.5),
                 transforms.RandomRotation(180),

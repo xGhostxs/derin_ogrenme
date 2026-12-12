@@ -4,10 +4,42 @@ import torch
 from PIL import Image
 from torch.utils.data import RandomSampler
 
-from src.data import WHOIDataset, build_dataloader
+from src.data import WHOIDataset, _letterbox_resize, build_dataloader
 
 
 class DataPipelineTests(unittest.TestCase):
+    def test_letterbox_preserves_wide_image_without_cropping(self):
+        image = Image.new("RGB", (40, 20), color=(0, 0, 0))
+        for y in range(20):
+            for x in range(10):
+                image.putpixel((x, y), (255, 255, 255))
+                image.putpixel((39 - x, y), (255, 255, 255))
+
+        resized = _letterbox_resize(image, 224)
+
+        self.assertEqual(resized.size, (224, 224))
+        # Wide image: padding is above and below, not left and right.
+        self.assertEqual(resized.getpixel((112, 0)), (0, 0, 0))
+        self.assertEqual(resized.getpixel((112, 223)), (0, 0, 0))
+        self.assertGreater(resized.getpixel((0, 112))[0], 200)
+        self.assertGreater(resized.getpixel((223, 112))[0], 200)
+
+    def test_letterbox_preserves_tall_image_without_cropping(self):
+        image = Image.new("RGB", (20, 40), color=(0, 0, 0))
+        for y in range(10):
+            for x in range(20):
+                image.putpixel((x, y), (255, 255, 255))
+                image.putpixel((x, 39 - y), (255, 255, 255))
+
+        resized = _letterbox_resize(image, 224)
+
+        self.assertEqual(resized.size, (224, 224))
+        # Tall image: padding is left and right, not above and below.
+        self.assertEqual(resized.getpixel((0, 112)), (0, 0, 0))
+        self.assertEqual(resized.getpixel((223, 112)), (0, 0, 0))
+        self.assertGreater(resized.getpixel((112, 0))[0], 200)
+        self.assertGreater(resized.getpixel((112, 223))[0], 200)
+
     def test_prepared_rows_transform_to_normalized_model_input(self):
         edge_marked_image = Image.new("L", (40, 20), color=0)
         for y in range(20):

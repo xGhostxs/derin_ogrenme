@@ -24,3 +24,8 @@ inspect_out.txt
 Thumbs.db
 .vscode/
 .idea/
+
+# Local MCP/Jupyter tooling
+.jupyter/
+.jupyter_ystore.db
+.serena/

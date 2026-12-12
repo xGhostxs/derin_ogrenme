@@ -1,0 +1,24 @@
+{
+  "first_method": "ia3",
+  "second_method": "adalora",
+  "sample_count": 1800,
+  "mcnemar_table": [
+    [
+      1647,
+      21
+    ],
+    [
+      56,
+      76
+    ]
+  ],
+  "mcnemar_statistic": 15.012987012987013,
+  "mcnemar_pvalue": 0.00010677384666609006,
+  "macro_f1_difference_adalora_minus_ia3": 0.020051691821836748,
+  "bootstrap_samples": 1000,
+  "bootstrap_seed": 42,
+  "macro_f1_difference_95ci": [
+    0.009750941645210887,
+    0.029748835901400823
+  ]
+}

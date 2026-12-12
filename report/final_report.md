@@ -1,0 +1,331 @@
+# Bulut Altı Biyo-İndikatör Analizi
+## EVA-02 üzerinde IA³ ve AdaLoRA ile fitoplankton sınıflandırması
+
+**Durum:** Deney koşuları tamamlandı. AdaLoRA 20/20 epoch çalıştı; IA³ 17/20
+epoch'ta early stopping (patience 4) ile durdu. Bu rapordaki tüm sayılar
+`results/logs/`, `results/metrics/` ve `results/predictions/` altındaki gerçek
+çıktılardan alınmıştır; tahmini veya doldurulmuş metrik yoktur.
+
+## Özet
+
+Bu çalışma, WHOI-Plankton aynasından seçilen 12 fitoplankton sınıfını
+EVA-02-Base görsel temel modeli üzerinde sınıflandırmak ve IA³ ile AdaLoRA
+parametre-verimli uyarlama yöntemlerini aynı dondurulmuş split'te
+karşılaştırmak üzere kurulmuştur. Veri seti 8.400 train, 1.800 validation ve
+1.800 test görüntüsünden oluşur; her sınıfta 700/150/150 görüntü vardır.
+
+Gerçek T4 koşularında IA³ **89.100** (toplam parametrelerin %0,1038'i),
+AdaLoRA **2.111.484** (toplamın %2,4027'si) eğitilebilir parametre kullandı.
+Test macro-F1 değerleri IA³ için **0,9257**, AdaLoRA için **0,9457**'dir.
+AdaLoRA lehine fark **2,01 yüzde puanı** (eşleştirilmiş bootstrap %95 GA
+0,98–2,97 pp), McNemar **p = 0,000107**'dir. AdaLoRA 20/20 epoch tamamladı;
+IA³ validation macro-F1'i epoch 13'ten sonra iyileşmediği için epoch 17/20'de
+early stopping ile durdu. Bu nedenle karşılaştırma eşit epoch bütçeli değildir;
+sonuçlar bu sınırlılıkla birlikte okunmalıdır.
+
+## 1. Giriş
+
+Fitoplankton toplulukları sucul ekosistemlerde birincil üretim ve su kalitesiyle
+ilişkilidir. Mikroskopi görüntülerinden tür sınıflandırması, manuel incelemeyi
+destekleyebilecek bir görsel sınıflandırma problemidir. Benzer görünümlü
+plankton sınıfları, küçük morfolojik ayrıntılara dayalı fine-grained ayrım
+gerektirir.
+
+Bu projede önceden eğitilmiş EVA-02-Base görsel temsilinin sınırlı sayıda
+öğrenilebilir parametreyle uyarlanması incelenmektedir. IA³ aktivasyonları
+öğrenilebilir vektörlerle ölçekler. AdaLoRA ise düşük-rank güncelleme bütçesini
+eğitim sırasında katmanlar arasında dinamik olarak dağıtır. Amaç, aynı veri
+protokolünde yöntemleri performans, eğitilebilir parametre sayısı ve hesaplama
+maliyeti yönünden karşılaştırmaktır.
+
+## 2. Veri ve etik/lisans notu
+
+Birincil kaynak WHOI Annotated Plankton Images koleksiyonudur (Sosik ve Woods
+Hole Oceanographic Institution, DOI:
+[10.1575/1912/7341](https://doi.org/10.1575/1912/7341)); işlenebilir küçük
+ayna `nf-whoi/whoi-plankton-small` Hugging Face veri kümesidir. Aynanın lisans
+ve erişim şartları rapor tesliminden önce ayrıca teyit edilmelidir; kaynak
+deponun lisansı ile aynanın lisansını özdeş kabul etmeyin.
+
+Ön hazırlık betiği dışlama listesindeki genel/karışık etiketleri çıkardıktan
+sonra aynadaki en sık görülen 12 sınıfı seçer. Ayna sınıf başına en fazla 1.000
+görüntü içerdiğinden seçilen 12 sınıfın her birinde 1.000 görüntü vardır; bu,
+daha geniş WHOI popülasyonunun sınıf dağılımını temsil ettiği iddiası değildir.
+Betik bozuk örnekleri işaretler, seçili görüntüleri piksel hash'i ile
+tekilleştirir ve boyut, kanal modu, gri-ton parlaklık/kontrast istatistiklerini
+kaydeder. Yeniden taranan 12.000 görüntünün tümü `L` modundadır; bozuk görüntü,
+birebir duplicate ve farklı etiketli exact-hash çakışması sayısı sıfırdır. Seed
+42 ile sınıf-stratified bölme 8.400 train, 1.800 validation ve 1.800 test
+örneği içeriyor; her sınıfta sırasıyla 700/150/150 görüntü var. Dondurulan split
+dosyasının SHA-256 değeri
+`501a5c304549ee6b5b3e2e9b81941c45732d093e572beb06a9ec85f11d1ee205`
+(LF satır sonları; `.gitattributes` ile sabitlenir). Sonuçlar
+`data/manifest.csv`, `data/class_names.json`, `data/splits.csv` dosyalarından
+doğrulanabilir.
+
+`data/splits.csv` içindeki `split` alanı bu projenin yeni train/validation/test
+bölümünü, `source_split` alanı ise görüntünün HF aynasındaki kaynak bölümünü
+gösterir. Yeni test kümesindeki 1.800 satırın tamamı `split=test` olarak
+işaretlidir; train/validation/test arasında kaynak indeks veya SHA-256
+çakışması yoktur. Tahmin CSV'lerindeki `source_split` sütunu bu nedenle kaynak
+provenansıdır, değerlendirme bölümü değildir.
+
+WHOI aynasında cruise/ROI grup metadata'sı bulunmadığından örnek/grup bazlı
+bölme garantisi verilemez. Görüntü hash'i aynı görselin birden çok bölüme
+girmesini engeller; bunun ötesindeki ilişkili örnek sızıntısı olası bir
+sınırlılıktır, gerçekleştiği bu çalışma ile gösterilmemiştir. Farklı etiketle
+yinelenen birebir hash'ler olası etiket uyuşmazlığı sinyali olarak sayılır; bu
+kontrol görsel uzman incelemesinin yerini tutmaz.
+
+## 3. Yöntem
+
+### 3.1 Ön işleme
+
+Görüntüler gri tona dönüştürülerek üç kanala çoğaltılır ve ImageNet
+ortalama/standart sapmasıyla normalize edilir. Tüm görüntüler en-boy oranı
+korunarak letterbox ile 224×224'e getirilir: uzun kenar 224 piksele ölçeklenir,
+kısa kenar siyah dolgu ile tamamlanır ve hiçbir kenar kırpılmaz. Eğitimde
+letterbox sonrası yatay/dikey çevirme, 180 dereceye kadar döndürme ve hafif
+parlaklık/kontrast değişimi uygulanır; validation ve test yalnızca letterbox ve
+normalizasyon kullanır. Bölme, augmentasyondan önce yapılır.
+
+### 3.2 Model ve uyarlama
+
+Timm `eva02_base_patch14_224.mim_in22k` sınıflandırma başlığı 12 sınıfa göre
+kurulur. PEFT modeli IA³ veya AdaLoRA adapter ile sarar; `head` eğitimde açık
+tutulur. Gerçek WHOI koşularında IA³ için **89.100 / 85.857.048** (%0,1038),
+AdaLoRA için **2.111.484 / 87.879.516** (%2,4027) eğitilebilir parametre
+ölçüldü. Bu değerler G1 smoke testindeki model yapısıyla tutarlıdır ve artık
+gerçek eğitim loglarıyla da doğrulanmıştır.
+
+AdaLoRA'da `total_step`, optimizer adımlarından hesaplanır ve her başarılı
+optimizer güncellemesinden sonra artan global step ile rank bütçesi güncellenir.
+Rank bütçesi `init_r=12`'den `target_r=8`'e iner; etkin rank toplamı hedef
+bütçede (84 katmanda 672) sabitlenir.
+
+### 3.3 Eğitim ve adil karşılaştırma
+
+Her yöntem aynı seed (42), split ve preprocessing protokolünü kullanır; cuDNN
+deterministik ve benchmark kapalıdır. Hiperparametreler `configs/ia3.yaml` ve
+`configs/adalora.yaml` içindedir. Optimizer AdamW; scheduler cosine decay ve %5
+warmup; kayıp label smoothing=0.1 olan cross-entropy'dir. Seçilen eğitim
+kümesinde sınıfların her birinde 700 örnek vardır; bu dengeli alt kümede sınıf
+ağırlığı veya `WeightedRandomSampler` kullanılmaz, epoch örnekleri
+`shuffle=True` ile karıştırılır. Best checkpoint validation macro-F1 ile
+seçilir. AMP overflow nedeniyle atlanan optimizer adımında scheduler ve
+AdaLoRA allocator ilerletilmez; atlanan adım sayısı kaydedilir.
+
+Koşu ayarları:
+
+| Ayar | IA³ | AdaLoRA |
+| :--- | ---: | ---: |
+| Epoch (planlanan) | 20 | 20 |
+| Batch size | 32 | 16 |
+| Gradient accumulation | 1 | 2 |
+| Optimizer adımı / epoch | 263 | 263 |
+| Toplam optimizer adımı | 5.260 | 5.260 |
+| Öğrenme oranı | 1e-3 | 5e-4 |
+| Early stopping patience | 4 | 4 (rank bütçesi korunarak) |
+
+Her koşu config, split ve kaynak kod SHA-256 değerleri, Git commit ve dirty
+durumu, epoch logları, resume boyunca biriktirilen eğitim süresi/peak CUDA VRAM,
+test tahmini ve checkpoint kaydeder. Kısa `--max-per-class` denemeleri yalnızca
+pipeline doğrulamasıdır ve nihai test sonucu olarak sunulmamıştır.
+
+### 3.4 Metrikler ve açıklanabilirlik
+
+Birincil ölçüt macro-F1'dir. Accuracy, balanced accuracy, Cohen's kappa ve sınıf
+bazlı precision/recall/F1 da raporlanır. Aynı test örneklerindeki iki model
+tahminine McNemar testi uygulanır; macro-F1 farkı için eşleştirilmiş bootstrap
+%95 güven aralığı hesaplanır (1.000 bootstrap, seed 42). Son ViT bloğundaki
+`norm1` katmanı Grad-CAM hedefi olarak kullanılır. Grad-CAM görsel yerelleştirme
+ipucudur; nedensellik kanıtı değildir.
+
+## 4. Deneysel sonuçlar
+
+### 4.1 Koşu özeti
+
+| Yöntem | Epoch | Eğitilebilir parametre | Parametre % | Süre | Peak VRAM | En iyi val macro-F1 | En iyi epoch |
+| :--- | :--- | ---: | ---: | ---: | ---: | ---: | ---: |
+| IA³ | 17/20 (early stop) | 89.100 | 0,1038 | 2.982,3 s (49 dk 42 s) | 5,365 GiB | 0,9288 | 13 |
+| AdaLoRA | 20/20 | 2.111.484 | 2,4027 | 5.304,4 s (88 dk 24 s) | 3,108 GiB | 0,9493 | 16 |
+
+IA³'ün validation macro-F1 eğrisi epoch 11–13 civarında platoya ulaştı; en iyi
+değer epoch 13'te 0,92883 oldu ve sonraki dört epoch'ta iyileşme görülmedi.
+Patience 4 dolduğunda koşu epoch 17/20'de durduruldu. AdaLoRA 20 epoch'un
+tamamını çalıştırdı; en iyi validation macro-F1 epoch 16'da 0,94930 oldu.
+
+### 4.2 Test metrikleri
+
+Test kümesi 1.800 görüntüdür (12 sınıf × 150). Değerlendirme, validation
+macro-F1'ine göre seçilen en iyi checkpoint ile yapılmıştır.
+
+| Yöntem | Accuracy | Macro-F1 | Weighted F1 | Balanced accuracy | Cohen's kappa | Test N |
+| :--- | ---: | ---: | ---: | ---: | ---: | ---: |
+| IA³ | 0,9267 | **0,9257** | 0,9257 | 0,9267 | 0,9200 | 1.800 |
+| AdaLoRA | 0,9461 | **0,9457** | 0,9457 | 0,9461 | 0,9412 | 1.800 |
+
+AdaLoRA, IA³'e göre test macro-F1'de **+0,0201** (2,01 yüzde puanı) daha
+yüksektir. Buna karşılık AdaLoRA'nın eğitilebilir parametre sayısı IA³'ün
+yaklaşık **23,7 katıdır** (2.111.484 / 89.100). Eğitim süresi de yaklaşık
+1,78 kat daha uzundur (5.304 s / 2.982 s). IA³ daha düşük parametre ve süre
+maliyetiyle 0,9257 macro-F1'e ulaşmıştır.
+
+### 4.3 İstatistiksel karşılaştırma
+
+Aynı 1.800 test örneği üzerinde eşleştirilmiş McNemar tablosu:
+
+|  | AdaLoRA doğru | AdaLoRA yanlış |
+| :--- | ---: | ---: |
+| **IA³ doğru** | 1.647 | 21 |
+| **IA³ yanlış** | 56 | 76 |
+
+- McNemar istatistiği: **15,013**; p = **0,000107**.
+- AdaLoRA − IA³ macro-F1 farkı: **0,020052**.
+- Eşleştirilmiş bootstrap %95 GA: **[0,009751, 0,029749]** (yaklaşık 0,98–2,97
+  yüzde puanı).
+- GA sıfırı içermediğinden ve McNemar p < 0,05 olduğundan, bu test kümesinde
+  AdaLoRA lehine fark istatistiksel olarak anlamlıdır. Bu, tek seed'li tek
+  split'lik bir karşılaştırmadır; popülasyon düzeyinde genelleme iddiası
+  değildir.
+
+### 4.4 Sınıf bazlı analiz ve hata desenleri
+
+Her iki model de `Thalassionema` (IA³ F1 0,9900; AdaLoRA 0,9967) ve
+`Chaetoceros_didymus_flagellate` (0,9833; 0,9832) sınıflarında çok yüksek
+performans gösterdi. En zayıf sınıf her iki modelde de `Leptocylindrus` oldu
+(IA³ 0,8100; AdaLoRA 0,8702). IA³'te `dino30` 0,8772 ve `Rhizosolenia` 0,8784
+ile izlerken, AdaLoRA'da bu sınıflar 0,9003 ve 0,9369'a yükseldi.
+
+Test karmaşıklık matrislerinden en sık karışmalar:
+
+| Gerçek → Tahmin | IA³ | AdaLoRA |
+| :--- | ---: | ---: |
+| dino30 → Thalassiosira | 16 | 15 |
+| Leptocylindrus → Rhizosolenia | 14 | 8 |
+| Rhizosolenia → Leptocylindrus | 10 | 5 |
+| Thalassiosira → dino30 | 9 | 7 |
+| dino30 → Prorocentrum | 9 | 3 |
+| Leptocylindrus → Cerataulina | 8 | 10 |
+| Leptocylindrus → Guinardia_delicatula | 7 | 7 |
+
+Hata deseni, özellikle `Leptocylindrus`, `Rhizosolenia`, `Cerataulina` ve
+`Guinardia_delicatula` arasındaki ince morfolojik ayrımlarda yoğunlaşıyor.
+`dino30` ile `Thalassiosira` çifti de her iki modelde en büyük tek karışma
+kaynağıdır. Sınıf bazlı tam tablolar
+`results/tables/classification_report_ia3.csv`,
+`results/tables/classification_report_adalora.csv` ve hata listeleri
+`results/tables/error_analysis_*.csv` dosyalarındadır.
+
+### 4.5 Eğitim eğrileri ve Grad-CAM
+
+Eğitim/validation kayıp ve validation macro-F1 eğrileri
+`results/figures/curves_ia3.png` ve `results/figures/curves_adalora.png`
+dosyalarındadır. IA³'te train loss düşmeye devam ederken validation macro-F1
+epoch 13'ten sonra sabit kaldı; bu, early stopping kararının temelidir.
+AdaLoRA'da validation macro-F1 epoch 16'da 0,9493 ile zirve yaptı ve son
+epoch'larda 0,9488 civarında stabilize oldu.
+
+Grad-CAM galerileri `results/figures/gradcam_ia3.png` ve
+`results/figures/gradcam_adalora.png`; hedef katman son ViT bloğunun `norm1`
+çıktısıdır. Görseller, modellerin doğru ve yanlış örneklerde ağırlıklı olarak
+hücre gövdesine baktığını göstermektedir; ancak bu, modelin biyolojik olarak
+doğru gerekçeyle karar verdiğinin kanıtı değildir.
+
+### 4.6 Early stopping ve bütçe notu
+
+IA³ koşusu 17/20 epoch'ta tamamlanmıştır; `early_stopped=true`,
+`optimizer_schedule_complete=false`, `global_step=4.470/5.260`. Test metrikleri
+en iyi validation checkpoint'inden (epoch 13) hesaplanmıştır. IA³'te de 1
+optimizer adımı AMP overflow nedeniyle atlanmıştır: 17 epoch × 263 adım =
+4.471 beklenirken `global_step=4.470` ve `skipped_optimizer_steps=1`'dir.
+AdaLoRA koşusu 20/20 epoch'u tamamlamıştır; logdaki `early_stopped=true`
+bayrağı, patience eşiğinin son epoch'ta dolmasından kaynaklanır, epoch sayısını
+kısaltmamıştır. AdaLoRA'da AMP overflow nedeniyle 2 optimizer adımı
+atlanmıştır; bu nedenle `global_step=5.258/5.260` ve
+`skipped_optimizer_steps=2`'dir.
+
+Bu nedenle iki yöntem arasındaki karşılaştırma **eşit epoch bütçeli değildir**.
+IA³'ün erken durması, 20 epoch zorlanması durumunda test sonucunun ne olacağını
+belirsiz bırakır. Yine de raporlanan test metrikleri, donmuş test kümesinde ve
+seçilmiş checkpoint'ler üzerinde gerçek ölçümlerdir; hiçbir değer tahmin
+edilmemiştir.
+
+## 5. Sınırlılıklar
+
+1. Küçük HF mirror, orijinal WHOI arşivinin tamamını temsil etmeyebilir.
+2. Mirror lisansı/erişim koşulları ve aynanın veri dönüşümleri doğrulanmalıdır.
+3. Grup/cruise metadata'sı yoktur; hash deduplication tüm ilişkili örnek
+   sızıntısını dışlamaz.
+4. 12 sınıfa ve tek seed'e dayalı karşılaştırma tüm plankton topluluklarına
+   genellenemez.
+5. IA³ 17/20'de early stopping ile durmuştur; AdaLoRA 20/20 çalışmıştır. Epoch
+   bütçeleri eşit değildir.
+6. Eğitilebilir parametre bütçeleri eşit değildir (89.100'e karşı 2.111.484).
+   Bu nedenle sonuç, "eşit parametre bütçesinde hangi yöntem daha iyi?" sorusuna
+   doğrudan cevap vermez.
+7. Grad-CAM açıklamaları nedensel değildir ve modelin gerçek biyolojik
+   gerekçesini tek başına kanıtlamaz.
+8. Yeni split, HF aynasındaki kaynak bölümleri korumaz; 12 sınıflı havuzdan
+   yeniden stratifiye edilmiştir. Kaynak `source_split` yalnızca provenans
+   olarak raporlanmıştır.
+9. Dış doğrulama, çoklu seed ve bağımsız veri kaynağı deneyleri yapılmamıştır.
+10. G1 smoke testleri ve CPU resume doğrulamaları altyapı kontrolleridir;
+    pretrained tam eğitim sonucu değildir. Sınıf başına 1 örnek, 2 epoch ve
+    rastgele başlatılmış modelle yapılan IA³/AdaLoRA resume kontrollerinde
+    kesintisiz ve bölünmüş koşuların epoch geçmişi, adapter, optimizer ve
+    (AdaLoRA'da) allocator durumları birebir eşleşmiştir.
+
+## 6. Sonuç ve gelecek çalışma
+
+Aynı dondurulmuş split'te AdaLoRA, IA³'e göre test macro-F1'de 2,01 yüzde
+puanı daha yüksek performans göstermiştir (0,9457'ye karşı 0,9257; McNemar
+p=0,000107). Ancak bu kazanç, yaklaşık 23,7 kat daha fazla eğitilebilir
+parametre ve yaklaşık 1,78 kat daha uzun eğitim süresiyle elde edilmiştir.
+IA³, çok daha küçük parametre bütçesiyle 0,9257 macro-F1'e ulaşarak güçlü bir
+parametre-verimliliği alternatifi olduğunu göstermiştir.
+
+Gelecek çalışmalar için öneriler: (i) IA³'yü 20 epoch'a tamamlayıp eşit epoch
+bütçesinde karşılaştırmak, (ii) AdaLoRA'nın parametre bütçesini IA³'e yakın
+seçerek eşit bütçeli bir karşılaştırma yapmak, (iii) en az üç seed ile sonuçların
+kararlılığını ölçmek, (iv) tam WHOI arşivi ve grup metadata'sı ile sızıntı
+kontrollü split kurmak ve (v) bağımsız bir veri kaynağında dış doğrulama
+yapmaktır.
+
+## Kaynaklar
+
+- Sosik, H. M. ve Woods Hole Oceanographic Institution. *WHOI-Plankton:
+  Annotated Plankton Images*. https://doi.org/10.1575/1912/7341
+- Hugging Face dataset mirror:
+  https://huggingface.co/datasets/nf-whoi/whoi-plankton-small
+- Adaptör ve model uygulama ayrıntıları için proje kodu: `src/models.py`,
+  `configs/ia3.yaml`, `configs/adalora.yaml`.
+
+## Ek: Yeniden üretilebilirlik
+
+- Koşu commit'i: `ff16d252b1780dd72fe8306ad4db82edb5b0b87d`; `git_dirty=false`.
+- Her iki koşuda da `source_mismatch_allowed=true` (4 epoch'luk checkpoint'ten
+  devam edilirken kod sürümü değiştiği için).
+- Loglar: `results/logs/ia3_whoi.{json,csv}`,
+  `results/logs/adalora_whoi.{json,csv}`.
+- Test metrikleri: `results/metrics/ia3_test.json`,
+  `results/metrics/adalora_test.json`.
+- Test tahminleri: `results/predictions/test_ia3.csv`,
+  `results/predictions/test_adalora.csv` (her biri 1.800 satır).
+- İstatistik: `results/metrics/statistical_tests.json`,
+  `results/tables/statistical_tests.csv`.
+- Özet tablo: `results/tables/final_results.{csv,md}`.
+- Yeniden üretim komutları:
+
+```powershell
+python scripts\prepare_whoi_data.py
+python scripts\train.py --method ia3 --output-dir results
+python scripts\train.py --method adalora --output-dir results
+python scripts\evaluate.py
+python scripts\generate_gradcam.py --method ia3
+python scripts\generate_gradcam.py --method adalora
+python scripts\collect_results.py
+```
+
+- Checkpoint'ler (`results/checkpoints/`) boyut nedeniyle Git dışında tutulur;
+  log, metrik, tahmin, tablo ve figürler repoda izlenir.

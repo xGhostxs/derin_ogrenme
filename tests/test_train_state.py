@@ -1,17 +1,23 @@
+import random
 import unittest
 from types import SimpleNamespace
+from unittest import mock
 
+import numpy as np
 import torch
 from torch import nn
 
 from scripts.train import (
+    as_cpu_rng_state,
     capture_adapter_state,
     capture_adalora_allocator_state,
     optimizer_step,
     restore_adapter_state,
     restore_adalora_allocator_state,
+    restore_rng_states,
     should_stop_early,
     set_seed,
+    signatures_match,
 )
 
 
@@ -26,6 +32,7 @@ class TrainingStateTests(unittest.TestCase):
         model = SimpleNamespace(
             base_model=SimpleNamespace(rankallocator=allocator),
             peft_config={"default": config},
+            parameters=lambda: iter([nn.Parameter(torch.zeros(1))]),
         )
 
         state = capture_adalora_allocator_state(model)
@@ -114,6 +121,114 @@ class TrainingStateTests(unittest.TestCase):
 
         self.assertTrue(torch.backends.cudnn.deterministic)
         self.assertFalse(torch.backends.cudnn.benchmark)
+
+    def test_rng_state_is_coerced_to_cpu_uint8(self):
+        generator = torch.Generator().manual_seed(7)
+        state = generator.get_state()
+        coerced = as_cpu_rng_state(state.to(torch.int64))
+
+        self.assertEqual(coerced.device.type, "cpu")
+        self.assertEqual(coerced.dtype, torch.uint8)
+        self.assertTrue(torch.equal(coerced, state))
+
+        with self.assertRaises(TypeError):
+            as_cpu_rng_state([1, 2, 3])
+
+    def test_restore_rng_states_coerces_checkpoint_states(self):
+        generator = torch.Generator().manual_seed(123)
+        snapshot = {
+            "loader_rng_state": generator.get_state().to(torch.int64),
+            "python_rng_state": random.getstate(),
+            "numpy_rng_state": np.random.get_state(),
+            "torch_rng_state": torch.get_rng_state().to(torch.int64),
+            "cuda_rng_states": None,
+        }
+        expected = torch.randint(0, 10_000, (4,), generator=generator)
+
+        generator.manual_seed(999)
+        restore_rng_states(
+            train_loader_generator=generator,
+            state=snapshot,
+            device=torch.device("cpu"),
+        )
+        actual = torch.randint(0, 10_000, (4,), generator=generator)
+
+        self.assertTrue(torch.equal(actual, expected))
+
+    def test_restore_rng_states_passes_cpu_uint8_to_cuda(self):
+        generator = torch.Generator().manual_seed(5)
+        state = {
+            "loader_rng_state": generator.get_state().to(torch.int64),
+            "python_rng_state": random.getstate(),
+            "numpy_rng_state": np.random.get_state(),
+            "torch_rng_state": torch.get_rng_state().to(torch.int64),
+            "cuda_rng_states": [torch.arange(8, dtype=torch.int64)],
+        }
+
+        with mock.patch("scripts.train.torch.cuda.set_rng_state_all") as setter:
+            restore_rng_states(
+                train_loader_generator=generator,
+                state=state,
+                device=torch.device("cuda"),
+            )
+
+        passed = setter.call_args.args[0]
+        self.assertEqual(len(passed), 1)
+        self.assertEqual(passed[0].dtype, torch.uint8)
+        self.assertEqual(passed[0].device.type, "cpu")
+
+    def test_signatures_match_allows_only_source_sha256_mismatch(self):
+        stored = {
+            "method": "ia3",
+            "split_sha256": "abc",
+            "batch_size": 32,
+            "source_sha256": "old",
+        }
+        current = dict(stored, source_sha256="new")
+
+        self.assertFalse(signatures_match(stored, current))
+        self.assertTrue(
+            signatures_match(stored, current, allow_source_mismatch=True)
+        )
+        self.assertFalse(
+            signatures_match(
+                stored,
+                dict(current, batch_size=16),
+                allow_source_mismatch=True,
+            )
+        )
+        self.assertFalse(
+            signatures_match(None, current, allow_source_mismatch=True)
+        )
+
+    def test_adalora_importance_state_moves_to_model_device(self):
+        allocator = SimpleNamespace(
+            ipt={"layer": torch.tensor([1.0])},
+            exp_avg_ipt={"layer": torch.tensor([2.0])},
+            exp_avg_unc={"layer": torch.tensor([3.0])},
+        )
+        model = SimpleNamespace(
+            base_model=SimpleNamespace(rankallocator=allocator),
+            peft_config={"default": SimpleNamespace(rank_pattern={})},
+            parameters=lambda: iter(
+                [nn.Parameter(torch.empty(1, device="meta"))]
+            ),
+        )
+        state = {
+            "allocator": {
+                "ipt": {"layer": torch.tensor([1.0])},
+                "exp_avg_ipt": {"layer": torch.tensor([2.0])},
+                "exp_avg_unc": {"layer": torch.tensor([3.0])},
+            },
+            "rank_pattern": {},
+        }
+
+        restore_adalora_allocator_state(model, state)
+
+        for field in ("ipt", "exp_avg_ipt", "exp_avg_unc"):
+            self.assertEqual(
+                getattr(allocator, field)["layer"].device.type, "meta"
+            )
 
 
 if __name__ == "__main__":

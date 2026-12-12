@@ -1,0 +1,10 @@
+{
+  "method": "adalora",
+  "model": "eva02_base_patch14_224.mim_in22k",
+  "target_layer": "blocks[-1].norm1",
+  "correct_examples": 3,
+  "incorrect_examples": 3,
+  "requested_each": 3,
+  "figure": "/content/drive/MyDrive/derin_ogrenme_proje/results/figures/gradcam_adalora.png",
+  "interpretation_note": "Grad-CAM is a localization visualization, not evidence of causality."
+}
