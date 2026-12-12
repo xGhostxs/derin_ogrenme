@@ -1,0 +1,789 @@
+{
+  "method": "adalora",
+  "model": "eva02_base_patch14_224.mim_in22k",
+  "seed": 42,
+  "class_names": [
+    "Thalassionema",
+    "Thalassiosira",
+    "Cylindrotheca",
+    "Prorocentrum",
+    "Cerataulina",
+    "pennate",
+    "Leptocylindrus",
+    "Chaetoceros",
+    "dino30",
+    "Chaetoceros_didymus_flagellate",
+    "Guinardia_delicatula",
+    "Rhizosolenia"
+  ],
+  "test": {
+    "loss": 0.6677679914898342,
+    "macro_f1": 0.9457195888370586,
+    "sample_count": 1800,
+    "accuracy": 0.9461111111111111,
+    "weighted_f1": 0.9457195888370585,
+    "balanced_accuracy": 0.9461111111111111,
+    "cohen_kappa": 0.9412121212121212,
+    "class_report": {
+      "Thalassionema": {
+        "precision": 1.0,
+        "recall": 0.9933333333333333,
+        "f1-score": 0.9966555183946488,
+        "support": 150.0
+      },
+      "Thalassiosira": {
+        "precision": 0.89171974522293,
+        "recall": 0.9333333333333333,
+        "f1-score": 0.9120521172638436,
+        "support": 150.0
+      },
+      "Cylindrotheca": {
+        "precision": 0.9866666666666667,
+        "recall": 0.9866666666666667,
+        "f1-score": 0.9866666666666667,
+        "support": 150.0
+      },
+      "Prorocentrum": {
+        "precision": 0.9612903225806452,
+        "recall": 0.9933333333333333,
+        "f1-score": 0.9770491803278688,
+        "support": 150.0
+      },
+      "Cerataulina": {
+        "precision": 0.9144736842105263,
+        "recall": 0.9266666666666666,
+        "f1-score": 0.9205298013245033,
+        "support": 150.0
+      },
+      "pennate": {
+        "precision": 0.9591836734693877,
+        "recall": 0.94,
+        "f1-score": 0.9494949494949495,
+        "support": 150.0
+      },
+      "Leptocylindrus": {
+        "precision": 0.9185185185185185,
+        "recall": 0.8266666666666667,
+        "f1-score": 0.8701754385964913,
+        "support": 150.0
+      },
+      "Chaetoceros": {
+        "precision": 0.9426751592356688,
+        "recall": 0.9866666666666667,
+        "f1-score": 0.9641693811074918,
+        "support": 150.0
+      },
+      "dino30": {
+        "precision": 0.9290780141843972,
+        "recall": 0.8733333333333333,
+        "f1-score": 0.9003436426116839,
+        "support": 150.0
+      },
+      "Chaetoceros_didymus_flagellate": {
+        "precision": 0.9931972789115646,
+        "recall": 0.9733333333333334,
+        "f1-score": 0.9831649831649831,
+        "support": 150.0
+      },
+      "Guinardia_delicatula": {
+        "precision": 0.9245283018867925,
+        "recall": 0.98,
+        "f1-score": 0.9514563106796117,
+        "support": 150.0
+      },
+      "Rhizosolenia": {
+        "precision": 0.9337748344370861,
+        "recall": 0.94,
+        "f1-score": 0.9368770764119602,
+        "support": 150.0
+      },
+      "accuracy": 0.9461111111111111,
+      "macro avg": {
+        "precision": 0.9462588499436818,
+        "recall": 0.9461111111111111,
+        "f1-score": 0.9457195888370586,
+        "support": 1800.0
+      },
+      "weighted avg": {
+        "precision": 0.9462588499436819,
+        "recall": 0.9461111111111111,
+        "f1-score": 0.9457195888370585,
+        "support": 1800.0
+      }
+    },
+    "confusion_matrix": [
+      [
+        149,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      [
+        0,
+        140,
+        0,
+        1,
+        0,
+        0,
+        0,
+        0,
+        7,
+        0,
+        2,
+        0
+      ],
+      [
+        0,
+        0,
+        148,
+        0,
+        0,
+        1,
+        0,
+        1,
+        0,
+        0,
+        0,
+        0
+      ],
+      [
+        0,
+        0,
+        0,
+        149,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0
+      ],
+      [
+        0,
+        1,
+        0,
+        0,
+        139,
+        0,
+        4,
+        1,
+        1,
+        0,
+        3,
+        1
+      ],
+      [
+        0,
+        0,
+        1,
+        2,
+        1,
+        141,
+        2,
+        3,
+        0,
+        0,
+        0,
+        0
+      ],
+      [
+        0,
+        0,
+        0,
+        0,
+        10,
+        1,
+        124,
+        0,
+        0,
+        0,
+        7,
+        8
+      ],
+      [
+        0,
+        1,
+        1,
+        0,
+        0,
+        0,
+        0,
+        148,
+        0,
+        0,
+        0,
+        0
+      ],
+      [
+        0,
+        15,
+        0,
+        3,
+        0,
+        0,
+        0,
+        0,
+        131,
+        1,
+        0,
+        0
+      ],
+      [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        3,
+        1,
+        146,
+        0,
+        0
+      ],
+      [
+        0,
+        0,
+        0,
+        0,
+        2,
+        0,
+        0,
+        0,
+        0,
+        0,
+        147,
+        1
+      ],
+      [
+        0,
+        0,
+        0,
+        0,
+        0,
+        3,
+        5,
+        1,
+        0,
+        0,
+        0,
+        141
+      ]
+    ]
+  },
+  "parameters": {
+    "total": 87879516,
+    "trainable": 2111484,
+    "trainable_ratio_pct": 2.402703264774467
+  },
+  "config": {
+    "method": "adalora",
+    "model_name": "eva02_base_patch14_224.mim_in22k",
+    "num_classes": 12,
+    "pretrained": true,
+    "total_step": null,
+    "init_r": 12,
+    "target_r": 8,
+    "lora_alpha": 16,
+    "lora_dropout": 0.05,
+    "delta_t": 10,
+    "epochs": 20,
+    "batch_size": 16,
+    "grad_accum": 2,
+    "num_workers": 2,
+    "lr": 0.0005,
+    "weight_decay": 0.01,
+    "warmup_ratio": 0.05,
+    "label_smoothing": 0.1,
+    "early_stopping_patience": 4,
+    "grad_clip": 1.0,
+    "seed": 42,
+    "amp": true
+  },
+  "pretrained": true,
+  "config_path": "/content/derin-ogrenme-proje/configs/adalora.yaml",
+  "repo": "nf-whoi/whoi-plankton-small",
+  "data_split_sha256": "501a5c304549ee6b5b3e2e9b81941c45732d093e572beb06a9ec85f11d1ee205",
+  "commit": "ff16d252b1780dd72fe8306ad4db82edb5b0b87d",
+  "git_dirty": false,
+  "source_sha256": "d3305abdd073e91a48f6bcc731fa3c1bde0a78612b4ab622f94f265d08ddf3f8",
+  "source_mismatch_allowed": true,
+  "device": "cuda",
+  "epochs_completed": 20,
+  "total_epochs": 20,
+  "max_epochs_this_run": 4,
+  "run_completed": true,
+  "early_stopped": true,
+  "steps_per_epoch": 263,
+  "total_step": 5260,
+  "global_step": 5258,
+  "batch_size": 16,
+  "grad_accum": 2,
+  "train_sampling": "shuffle",
+  "skipped_optimizer_steps": 2,
+  "optimizer_schedule_complete": false,
+  "adalora_rank_schedule_reached_target": true,
+  "adalora_rank_history": [
+    {
+      "epoch": 1,
+      "global_step": 262,
+      "rank_sum": 1008,
+      "rank_min": 12,
+      "rank_max": 12
+    },
+    {
+      "epoch": 2,
+      "global_step": 525,
+      "rank_sum": 1008,
+      "rank_min": 12,
+      "rank_max": 12
+    },
+    {
+      "epoch": 3,
+      "global_step": 788,
+      "rank_sum": 1008,
+      "rank_min": 12,
+      "rank_max": 12
+    },
+    {
+      "epoch": 4,
+      "global_step": 1051,
+      "rank_sum": 883,
+      "rank_min": 3,
+      "rank_max": 12
+    },
+    {
+      "epoch": 5,
+      "global_step": 1314,
+      "rank_sum": 1008,
+      "rank_min": 12,
+      "rank_max": 12
+    },
+    {
+      "epoch": 6,
+      "global_step": 1576,
+      "rank_sum": 1008,
+      "rank_min": 12,
+      "rank_max": 12
+    },
+    {
+      "epoch": 7,
+      "global_step": 1839,
+      "rank_sum": 1008,
+      "rank_min": 12,
+      "rank_max": 12
+    },
+    {
+      "epoch": 8,
+      "global_step": 2102,
+      "rank_sum": 1008,
+      "rank_min": 12,
+      "rank_max": 12
+    },
+    {
+      "epoch": 9,
+      "global_step": 2365,
+      "rank_sum": 1008,
+      "rank_min": 12,
+      "rank_max": 12
+    },
+    {
+      "epoch": 10,
+      "global_step": 2628,
+      "rank_sum": 1008,
+      "rank_min": 12,
+      "rank_max": 12
+    },
+    {
+      "epoch": 11,
+      "global_step": 2891,
+      "rank_sum": 687,
+      "rank_min": 0,
+      "rank_max": 12
+    },
+    {
+      "epoch": 12,
+      "global_step": 3154,
+      "rank_sum": 1008,
+      "rank_min": 12,
+      "rank_max": 12
+    },
+    {
+      "epoch": 13,
+      "global_step": 3417,
+      "rank_sum": 1008,
+      "rank_min": 12,
+      "rank_max": 12
+    },
+    {
+      "epoch": 14,
+      "global_step": 3680,
+      "rank_sum": 1008,
+      "rank_min": 12,
+      "rank_max": 12
+    },
+    {
+      "epoch": 15,
+      "global_step": 3943,
+      "rank_sum": 1008,
+      "rank_min": 12,
+      "rank_max": 12
+    },
+    {
+      "epoch": 16,
+      "global_step": 4206,
+      "rank_sum": 1008,
+      "rank_min": 12,
+      "rank_max": 12
+    },
+    {
+      "epoch": 17,
+      "global_step": 4469,
+      "rank_sum": 672,
+      "rank_min": 0,
+      "rank_max": 12
+    },
+    {
+      "epoch": 18,
+      "global_step": 4732,
+      "rank_sum": 672,
+      "rank_min": 0,
+      "rank_max": 12
+    },
+    {
+      "epoch": 19,
+      "global_step": 4995,
+      "rank_sum": 672,
+      "rank_min": 0,
+      "rank_max": 12
+    },
+    {
+      "epoch": 20,
+      "global_step": 5258,
+      "rank_sum": 672,
+      "rank_min": 0,
+      "rank_max": 12
+    }
+  ],
+  "max_per_class": null,
+  "class_counts": {
+    "train": {
+      "Cerataulina": 700,
+      "Thalassionema": 700,
+      "Leptocylindrus": 700,
+      "dino30": 700,
+      "pennate": 700,
+      "Prorocentrum": 700,
+      "Guinardia_delicatula": 700,
+      "Thalassiosira": 700,
+      "Cylindrotheca": 700,
+      "Chaetoceros_didymus_flagellate": 700,
+      "Chaetoceros": 700,
+      "Rhizosolenia": 700
+    },
+    "val": {
+      "Chaetoceros_didymus_flagellate": 150,
+      "Thalassionema": 150,
+      "Rhizosolenia": 150,
+      "Guinardia_delicatula": 150,
+      "dino30": 150,
+      "Cerataulina": 150,
+      "Thalassiosira": 150,
+      "Prorocentrum": 150,
+      "pennate": 150,
+      "Cylindrotheca": 150,
+      "Leptocylindrus": 150,
+      "Chaetoceros": 150
+    },
+    "test": {
+      "Guinardia_delicatula": 150,
+      "Chaetoceros": 150,
+      "Thalassionema": 150,
+      "Cylindrotheca": 150,
+      "Prorocentrum": 150,
+      "Rhizosolenia": 150,
+      "dino30": 150,
+      "Thalassiosira": 150,
+      "pennate": 150,
+      "Chaetoceros_didymus_flagellate": 150,
+      "Cerataulina": 150,
+      "Leptocylindrus": 150
+    }
+  },
+  "elapsed_sec": 5304.388,
+  "peak_vram_gib": 3.107959747314453,
+  "best_val_macro_f1": 0.9493018880906302,
+  "history": [
+    {
+      "epoch": 1,
+      "train_loss": 1.5124309013003394,
+      "val_loss": 0.9068857219484118,
+      "val_macro_f1": 0.8360366412472663,
+      "val_sample_count": 1800,
+      "learning_rate": 0.0005,
+      "global_step": 262,
+      "skipped_optimizer_steps": 1,
+      "adalora_rank_sum": 1008,
+      "adalora_rank_min": 12,
+      "adalora_rank_max": 12
+    },
+    {
+      "epoch": 2,
+      "train_loss": 0.8109881479399544,
+      "val_loss": 0.806124709977044,
+      "val_macro_f1": 0.8908985747016902,
+      "val_sample_count": 1800,
+      "learning_rate": 0.0004966161470953063,
+      "global_step": 525,
+      "skipped_optimizer_steps": 1,
+      "adalora_rank_sum": 1008,
+      "adalora_rank_min": 12,
+      "adalora_rank_max": 12
+    },
+    {
+      "epoch": 3,
+      "train_loss": 0.7261124189694722,
+      "val_loss": 0.7282533865504794,
+      "val_macro_f1": 0.9221386124101884,
+      "val_sample_count": 1800,
+      "learning_rate": 0.00048650529798545893,
+      "global_step": 788,
+      "skipped_optimizer_steps": 1,
+      "adalora_rank_sum": 1008,
+      "adalora_rank_min": 12,
+      "adalora_rank_max": 12
+    },
+    {
+      "epoch": 4,
+      "train_loss": 0.6987557737032573,
+      "val_loss": 0.7278292796346877,
+      "val_macro_f1": 0.914335604591909,
+      "val_sample_count": 1800,
+      "learning_rate": 0.00046994320086986687,
+      "global_step": 1051,
+      "skipped_optimizer_steps": 1,
+      "adalora_rank_sum": 883,
+      "adalora_rank_min": 3,
+      "adalora_rank_max": 12
+    },
+    {
+      "epoch": 5,
+      "train_loss": 0.668515196073623,
+      "val_loss": 0.6956772669156392,
+      "val_macro_f1": 0.9331688843477544,
+      "val_sample_count": 1800,
+      "learning_rate": 0.0004473816265836783,
+      "global_step": 1314,
+      "skipped_optimizer_steps": 1,
+      "adalora_rank_sum": 1008,
+      "adalora_rank_min": 12,
+      "adalora_rank_max": 12
+    },
+    {
+      "epoch": 6,
+      "train_loss": 0.655115499155862,
+      "val_loss": 0.6794594197803073,
+      "val_macro_f1": 0.9346767406162572,
+      "val_sample_count": 1800,
+      "learning_rate": 0.0004195515322421475,
+      "global_step": 1576,
+      "skipped_optimizer_steps": 2,
+      "adalora_rank_sum": 1008,
+      "adalora_rank_min": 12,
+      "adalora_rank_max": 12
+    },
+    {
+      "epoch": 7,
+      "train_loss": 0.6488232678458804,
+      "val_loss": 0.6809600917498271,
+      "val_macro_f1": 0.9347634512488431,
+      "val_sample_count": 1800,
+      "learning_rate": 0.00038700009287106064,
+      "global_step": 1839,
+      "skipped_optimizer_steps": 2,
+      "adalora_rank_sum": 1008,
+      "adalora_rank_min": 12,
+      "adalora_rank_max": 12
+    },
+    {
+      "epoch": 8,
+      "train_loss": 0.6351380109786987,
+      "val_loss": 0.6980260311232673,
+      "val_macro_f1": 0.9347124439446229,
+      "val_sample_count": 1800,
+      "learning_rate": 0.0003507116480990393,
+      "global_step": 2102,
+      "skipped_optimizer_steps": 2,
+      "adalora_rank_sum": 1008,
+      "adalora_rank_min": 12,
+      "adalora_rank_max": 12
+    },
+    {
+      "epoch": 9,
+      "train_loss": 0.6291130216916402,
+      "val_loss": 0.6715790155198839,
+      "val_macro_f1": 0.9395329183638242,
+      "val_sample_count": 1800,
+      "learning_rate": 0.0003116760521025488,
+      "global_step": 2365,
+      "skipped_optimizer_steps": 2,
+      "adalora_rank_sum": 1008,
+      "adalora_rank_min": 12,
+      "adalora_rank_max": 12
+    },
+    {
+      "epoch": 10,
+      "train_loss": 0.6177576044627598,
+      "val_loss": 0.6780076943503486,
+      "val_macro_f1": 0.9374359746745496,
+      "val_sample_count": 1800,
+      "learning_rate": 0.0002709580941821692,
+      "global_step": 2628,
+      "skipped_optimizer_steps": 2,
+      "adalora_rank_sum": 1008,
+      "adalora_rank_min": 12,
+      "adalora_rank_max": 12
+    },
+    {
+      "epoch": 11,
+      "train_loss": 0.6107457454999288,
+      "val_loss": 0.6668635445170933,
+      "val_macro_f1": 0.9459288690931015,
+      "val_sample_count": 1800,
+      "learning_rate": 0.00022966845408617416,
+      "global_step": 2891,
+      "skipped_optimizer_steps": 2,
+      "adalora_rank_sum": 687,
+      "adalora_rank_min": 0,
+      "adalora_rank_max": 12
+    },
+    {
+      "epoch": 12,
+      "train_loss": 0.6003599928674244,
+      "val_loss": 0.6701679431067573,
+      "val_macro_f1": 0.9419926005564014,
+      "val_sample_count": 1800,
+      "learning_rate": 0.0001889334055623235,
+      "global_step": 3154,
+      "skipped_optimizer_steps": 2,
+      "adalora_rank_sum": 1008,
+      "adalora_rank_min": 12,
+      "adalora_rank_max": 12
+    },
+    {
+      "epoch": 13,
+      "train_loss": 0.5931039268629892,
+      "val_loss": 0.6593870125876533,
+      "val_macro_f1": 0.9427567729309403,
+      "val_sample_count": 1800,
+      "learning_rate": 0.00014986409454600198,
+      "global_step": 3417,
+      "skipped_optimizer_steps": 2,
+      "adalora_rank_sum": 1008,
+      "adalora_rank_min": 12,
+      "adalora_rank_max": 12
+    },
+    {
+      "epoch": 14,
+      "train_loss": 0.5904134843462989,
+      "val_loss": 0.6562785686386956,
+      "val_macro_f1": 0.9447013026573011,
+      "val_sample_count": 1800,
+      "learning_rate": 0.0001135262299956418,
+      "global_step": 3680,
+      "skipped_optimizer_steps": 2,
+      "adalora_rank_sum": 1008,
+      "adalora_rank_min": 12,
+      "adalora_rank_max": 12
+    },
+    {
+      "epoch": 15,
+      "train_loss": 0.583477726663862,
+      "val_loss": 0.650856053299374,
+      "val_macro_f1": 0.9453967137817929,
+      "val_sample_count": 1800,
+      "learning_rate": 8.091101413043395e-05,
+      "global_step": 3943,
+      "skipped_optimizer_steps": 2,
+      "adalora_rank_sum": 1008,
+      "adalora_rank_min": 12,
+      "adalora_rank_max": 12
+    },
+    {
+      "epoch": 16,
+      "train_loss": 0.5768431537491935,
+      "val_loss": 0.6519150069024828,
+      "val_macro_f1": 0.9493018880906302,
+      "val_sample_count": 1800,
+      "learning_rate": 5.2908105017658695e-05,
+      "global_step": 4206,
+      "skipped_optimizer_steps": 2,
+      "adalora_rank_sum": 1008,
+      "adalora_rank_min": 12,
+      "adalora_rank_max": 12
+    },
+    {
+      "epoch": 17,
+      "train_loss": 0.5751061541693551,
+      "val_loss": 0.6518063969082303,
+      "val_macro_f1": 0.9470430182683421,
+      "val_sample_count": 1800,
+      "learning_rate": 3.0281349019776832e-05,
+      "global_step": 4469,
+      "skipped_optimizer_steps": 2,
+      "adalora_rank_sum": 672,
+      "adalora_rank_min": 0,
+      "adalora_rank_max": 12
+    },
+    {
+      "epoch": 18,
+      "train_loss": 0.5734853640056792,
+      "val_loss": 0.6527257034513685,
+      "val_macro_f1": 0.945797653071684,
+      "val_sample_count": 1800,
+      "learning_rate": 1.3647945056859817e-05,
+      "global_step": 4732,
+      "skipped_optimizer_steps": 2,
+      "adalora_rank_sum": 672,
+      "adalora_rank_min": 0,
+      "adalora_rank_max": 12
+    },
+    {
+      "epoch": 19,
+      "train_loss": 0.5725784048579988,
+      "val_loss": 0.6515301410357157,
+      "val_macro_f1": 0.9487570918786639,
+      "val_sample_count": 1800,
+      "learning_rate": 3.461609028967888e-06,
+      "global_step": 4995,
+      "skipped_optimizer_steps": 2,
+      "adalora_rank_sum": 672,
+      "adalora_rank_min": 0,
+      "adalora_rank_max": 12
+    },
+    {
+      "epoch": 20,
+      "train_loss": 0.5739710070973351,
+      "val_loss": 0.6515748182932536,
+      "val_macro_f1": 0.9487570918786639,
+      "val_sample_count": 1800,
+      "learning_rate": 1.976291458538615e-10,
+      "global_step": 5258,
+      "skipped_optimizer_steps": 2,
+      "adalora_rank_sum": 672,
+      "adalora_rank_min": 0,
+      "adalora_rank_max": 12
+    }
+  ]
+}

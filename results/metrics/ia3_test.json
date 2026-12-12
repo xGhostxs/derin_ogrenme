@@ -1,0 +1,332 @@
+{
+  "sample_count": 1800,
+  "accuracy": 0.9266666666666666,
+  "macro_f1": 0.9256678970152219,
+  "weighted_f1": 0.9256678970152217,
+  "balanced_accuracy": 0.9266666666666667,
+  "cohen_kappa": 0.92,
+  "class_report": {
+    "Thalassionema": {
+      "precision": 0.9932885906040269,
+      "recall": 0.9866666666666667,
+      "f1-score": 0.9899665551839465,
+      "support": 150.0
+    },
+    "Thalassiosira": {
+      "precision": 0.8782051282051282,
+      "recall": 0.9133333333333333,
+      "f1-score": 0.8954248366013072,
+      "support": 150.0
+    },
+    "Cylindrotheca": {
+      "precision": 0.9797297297297297,
+      "recall": 0.9666666666666667,
+      "f1-score": 0.9731543624161074,
+      "support": 150.0
+    },
+    "Prorocentrum": {
+      "precision": 0.9259259259259259,
+      "recall": 1.0,
+      "f1-score": 0.9615384615384616,
+      "support": 150.0
+    },
+    "Cerataulina": {
+      "precision": 0.92,
+      "recall": 0.92,
+      "f1-score": 0.92,
+      "support": 150.0
+    },
+    "pennate": {
+      "precision": 0.9,
+      "recall": 0.96,
+      "f1-score": 0.9290322580645162,
+      "support": 150.0
+    },
+    "Leptocylindrus": {
+      "precision": 0.875968992248062,
+      "recall": 0.7533333333333333,
+      "f1-score": 0.8100358422939068,
+      "support": 150.0
+    },
+    "Chaetoceros": {
+      "precision": 0.948051948051948,
+      "recall": 0.9733333333333334,
+      "f1-score": 0.9605263157894737,
+      "support": 150.0
+    },
+    "dino30": {
+      "precision": 0.9259259259259259,
+      "recall": 0.8333333333333334,
+      "f1-score": 0.8771929824561403,
+      "support": 150.0
+    },
+    "Chaetoceros_didymus_flagellate": {
+      "precision": 0.9865771812080537,
+      "recall": 0.98,
+      "f1-score": 0.9832775919732442,
+      "support": 150.0
+    },
+    "Guinardia_delicatula": {
+      "precision": 0.8950617283950617,
+      "recall": 0.9666666666666667,
+      "f1-score": 0.9294871794871795,
+      "support": 150.0
+    },
+    "Rhizosolenia": {
+      "precision": 0.8904109589041096,
+      "recall": 0.8666666666666667,
+      "f1-score": 0.8783783783783784,
+      "support": 150.0
+    },
+    "accuracy": 0.9266666666666666,
+    "macro avg": {
+      "precision": 0.9265955090998309,
+      "recall": 0.9266666666666667,
+      "f1-score": 0.9256678970152219,
+      "support": 1800.0
+    },
+    "weighted avg": {
+      "precision": 0.926595509099831,
+      "recall": 0.9266666666666666,
+      "f1-score": 0.9256678970152217,
+      "support": 1800.0
+    }
+  },
+  "confusion_matrix": [
+    [
+      148,
+      0,
+      0,
+      0,
+      0,
+      2,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    [
+      0,
+      137,
+      0,
+      1,
+      0,
+      0,
+      0,
+      0,
+      9,
+      0,
+      3,
+      0
+    ],
+    [
+      0,
+      0,
+      145,
+      0,
+      0,
+      2,
+      1,
+      0,
+      0,
+      2,
+      0,
+      0
+    ],
+    [
+      0,
+      0,
+      0,
+      150,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    [
+      0,
+      1,
+      0,
+      0,
+      138,
+      0,
+      3,
+      3,
+      1,
+      0,
+      4,
+      0
+    ],
+    [
+      0,
+      0,
+      0,
+      2,
+      1,
+      144,
+      2,
+      1,
+      0,
+      0,
+      0,
+      0
+    ],
+    [
+      0,
+      0,
+      1,
+      0,
+      8,
+      6,
+      113,
+      1,
+      0,
+      0,
+      7,
+      14
+    ],
+    [
+      1,
+      2,
+      1,
+      0,
+      0,
+      0,
+      0,
+      146,
+      0,
+      0,
+      0,
+      0
+    ],
+    [
+      0,
+      16,
+      0,
+      9,
+      0,
+      0,
+      0,
+      0,
+      125,
+      0,
+      0,
+      0
+    ],
+    [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      3,
+      0,
+      147,
+      0,
+      0
+    ],
+    [
+      0,
+      0,
+      0,
+      0,
+      3,
+      0,
+      0,
+      0,
+      0,
+      0,
+      145,
+      2
+    ],
+    [
+      0,
+      0,
+      1,
+      0,
+      0,
+      6,
+      10,
+      0,
+      0,
+      0,
+      3,
+      130
+    ]
+  ],
+  "top_confusions": [
+    {
+      "true_class": "dino30",
+      "predicted_class": "Thalassiosira",
+      "count": 16
+    },
+    {
+      "true_class": "Leptocylindrus",
+      "predicted_class": "Rhizosolenia",
+      "count": 14
+    },
+    {
+      "true_class": "Rhizosolenia",
+      "predicted_class": "Leptocylindrus",
+      "count": 10
+    },
+    {
+      "true_class": "Thalassiosira",
+      "predicted_class": "dino30",
+      "count": 9
+    },
+    {
+      "true_class": "dino30",
+      "predicted_class": "Prorocentrum",
+      "count": 9
+    },
+    {
+      "true_class": "Leptocylindrus",
+      "predicted_class": "Cerataulina",
+      "count": 8
+    },
+    {
+      "true_class": "Leptocylindrus",
+      "predicted_class": "Guinardia_delicatula",
+      "count": 7
+    },
+    {
+      "true_class": "Leptocylindrus",
+      "predicted_class": "pennate",
+      "count": 6
+    },
+    {
+      "true_class": "Rhizosolenia",
+      "predicted_class": "pennate",
+      "count": 6
+    },
+    {
+      "true_class": "Cerataulina",
+      "predicted_class": "Guinardia_delicatula",
+      "count": 4
+    }
+  ],
+  "method": "ia3",
+  "class_names": [
+    "Thalassionema",
+    "Thalassiosira",
+    "Cylindrotheca",
+    "Prorocentrum",
+    "Cerataulina",
+    "pennate",
+    "Leptocylindrus",
+    "Chaetoceros",
+    "dino30",
+    "Chaetoceros_didymus_flagellate",
+    "Guinardia_delicatula",
+    "Rhizosolenia"
+  ]
+}

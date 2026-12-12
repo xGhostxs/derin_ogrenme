@@ -1,0 +1,2 @@
+first_method,second_method,sample_count,mcnemar_table,mcnemar_statistic,mcnemar_pvalue,macro_f1_difference_adalora_minus_ia3,bootstrap_samples,bootstrap_seed,macro_f1_difference_95ci
+ia3,adalora,1800,"[[1647, 21], [56, 76]]",15.012987012987013,0.00010677384666609006,0.020051691821836748,1000,42,"[0.009750941645210887, 0.029748835901400823]"
