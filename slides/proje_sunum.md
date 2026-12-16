@@ -124,6 +124,10 @@ Görsel: `scripts/prepare_whoi_data.py` → `scripts/train.py` →
 - CAM modelin baktığı bölgeye dair ipucu verir; nedensellik kanıtı değildir.
 - Tam sınıf tabloları: `results/tables/classification_report_*.csv`,
   `results/tables/error_analysis_*.csv`.
+- Hata galerisi: `results/figures/error_gallery_ia3.png` /
+  `results/figures/error_gallery_adalora.png`.
+- AdaLoRA rank bütçesi: 1008 → 672 (epoch 17;
+  `results/figures/adalora_rank_budget.png`). 
 
 ## 10. Sonuç ve gelecek iş — 0:30 (Yusuf)
 

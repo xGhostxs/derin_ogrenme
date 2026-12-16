@@ -6,13 +6,15 @@ import csv
 import json
 from collections import Counter
 from pathlib import Path
-from typing import Iterable, Sequence
+from typing import TYPE_CHECKING, Iterable, Sequence
 
 import PIL.Image
 import torch
-from datasets import DatasetDict, load_dataset
 from torch.utils.data import DataLoader, Dataset, Sampler
 from torchvision import transforms
+
+if TYPE_CHECKING:
+    from datasets import DatasetDict
 
 
 IMAGENET_MEAN = (0.485, 0.456, 0.406)
@@ -102,6 +104,8 @@ class WHOIDataset(Dataset):
         if rows is None:
             if repo is None or split is None:
                 raise ValueError("repo ve split, rows verilmediğinde zorunludur")
+            from datasets import load_dataset
+
             split_dataset = load_dataset(repo, split=split)
             label_names = split_dataset.features["label"].names
             source_rows = list(split_dataset)
@@ -151,6 +155,8 @@ def load_prepared_whoi_splits(
     data_dir: str | Path,
 ) -> tuple[list[str], dict[str, list[dict]], DatasetDict]:
     """Load frozen rows as metadata; image data stays in the Arrow-backed dataset."""
+    from datasets import load_dataset
+
     data_path = Path(data_dir)
     class_names = json.loads(
         (data_path / "class_names.json").read_text(encoding="utf-8")

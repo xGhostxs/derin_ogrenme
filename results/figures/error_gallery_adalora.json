@@ -1,0 +1,96 @@
+{
+  "method": "adalora",
+  "seed": 42,
+  "count": 12,
+  "source_predictions": "results/predictions/test_adalora.csv",
+  "image_source": "datasets",
+  "hash_verified": true,
+  "label_verified": true,
+  "note": "selection is illustrative; full list in error_analysis CSV",
+  "examples": [
+    {
+      "source_split": "train",
+      "source_index": 14096,
+      "sha256": "8d3e94999902cf7dd6a9876da9a7b76f1b0a35643385a3559ea1aa33ef4d2009",
+      "true_label": "dino30",
+      "predicted_label": "Thalassiosira"
+    },
+    {
+      "source_split": "validation",
+      "source_index": 4567,
+      "sha256": "6cc575ed006bf465bf2d6a8bd6b51792fd866f6f70bd70b1bdbd34a21591cf6e",
+      "true_label": "dino30",
+      "predicted_label": "Thalassiosira"
+    },
+    {
+      "source_split": "train",
+      "source_index": 31527,
+      "sha256": "d17147f183b8e35bb0f86c87862c066ffd8854a4cfbc660b8f1510abd94a874b",
+      "true_label": "Leptocylindrus",
+      "predicted_label": "Cerataulina"
+    },
+    {
+      "source_split": "train",
+      "source_index": 26468,
+      "sha256": "777a44283577d79fad3aefd08048a18198924ed9eaa7f4d7634ac8e602d56c80",
+      "true_label": "Leptocylindrus",
+      "predicted_label": "Cerataulina"
+    },
+    {
+      "source_split": "test",
+      "source_index": 5258,
+      "sha256": "354fa2343b4d4379678cbe2e72c2d200a311b3a4a05c07f11e870c261c1b2fc9",
+      "true_label": "Leptocylindrus",
+      "predicted_label": "Rhizosolenia"
+    },
+    {
+      "source_split": "test",
+      "source_index": 5316,
+      "sha256": "c62aeca572ce52a907b294a45f35bffa6b8d7729dfc27c83ca99f56100e4f2a9",
+      "true_label": "Leptocylindrus",
+      "predicted_label": "Rhizosolenia"
+    },
+    {
+      "source_split": "test",
+      "source_index": 2149,
+      "sha256": "5fa4618f5c6274c963bc9e5daa155f2d3ed7d1a4bdaa52e27f1beda639021081",
+      "true_label": "Leptocylindrus",
+      "predicted_label": "Guinardia_delicatula"
+    },
+    {
+      "source_split": "train",
+      "source_index": 19900,
+      "sha256": "069ffd189e6cef32e87ef1f95c1bae5f7e03c8a2c9f23e2765a5d148047abbdb",
+      "true_label": "Leptocylindrus",
+      "predicted_label": "Guinardia_delicatula"
+    },
+    {
+      "source_split": "validation",
+      "source_index": 3318,
+      "sha256": "e97952842a39bde5ef4545a87292f6cb115171b2c3e6ac97a409b0bcff1d8fa0",
+      "true_label": "Cylindrotheca",
+      "predicted_label": "pennate"
+    },
+    {
+      "source_split": "validation",
+      "source_index": 4276,
+      "sha256": "f75cf61fa27b856fd4612c764003707f7736168e04594dbc6b54a37a95e246c7",
+      "true_label": "Rhizosolenia",
+      "predicted_label": "Leptocylindrus"
+    },
+    {
+      "source_split": "train",
+      "source_index": 2090,
+      "sha256": "7538f78584955df1d24bf7735f5225b908d2d69b611fcdfd8fa2aa300892ca61",
+      "true_label": "Cerataulina",
+      "predicted_label": "Leptocylindrus"
+    },
+    {
+      "source_split": "test",
+      "source_index": 60,
+      "sha256": "fc7f635502e09d3bf10ee06eaeeb0db867e9c6e8941a97e2eacc74f0a5992b20",
+      "true_label": "pennate",
+      "predicted_label": "Cylindrotheca"
+    }
+  ]
+}

@@ -19,22 +19,11 @@ import numpy as np
 import timm
 import torch
 from peft import PeftModel
-from pytorch_grad_cam import GradCAM
-from pytorch_grad_cam.utils.image import show_cam_on_image
 from pytorch_grad_cam.utils.model_targets import ClassifierOutputTarget
 
-from src.data import IMAGENET_MEAN, IMAGENET_STD, WHOIDataset, load_prepared_whoi_splits
-from src.models import MODEL_NAME, get_gradcam_target_layer
-
-
-def reshape_transform(tokens: torch.Tensor) -> torch.Tensor:
-    tokens = tokens[:, 1:, :]
-    side = int(tokens.shape[1] ** 0.5)
-    if side * side != tokens.shape[1]:
-        raise ValueError(f"Beklenmeyen ViT token sayısı: {tokens.shape[1]}")
-    return tokens.reshape(tokens.shape[0], side, side, tokens.shape[2]).permute(
-        0, 3, 1, 2
-    )
+from src.data import WHOIDataset, load_prepared_whoi_splits
+from src.models import MODEL_NAME
+from src.xai import build_gradcam, render_cam_overlay
 
 
 def main() -> None:
@@ -133,11 +122,7 @@ def main() -> None:
     for axis in axes.flat:
         axis.axis("off")
 
-    cam = GradCAM(
-        model=model,
-        target_layers=[get_gradcam_target_layer(model)],
-        reshape_transform=reshape_transform,
-    )
+    cam = build_gradcam(model)
     columns_used = {True: 0, False: 0}
     try:
         for index, is_correct, target_index in selected:
@@ -149,15 +134,7 @@ def main() -> None:
                 input_tensor=input_tensor,
                 targets=[ClassifierOutputTarget(target_index)],
             )[0]
-            mean = torch.tensor(IMAGENET_MEAN).view(3, 1, 1)
-            std = torch.tensor(IMAGENET_STD).view(3, 1, 1)
-            rgb_image = (image_tensor.cpu() * std + mean).clamp(0, 1)
-            rgb_image = rgb_image.permute(1, 2, 0).numpy()
-            overlay = show_cam_on_image(
-                rgb_image.astype(np.float32),
-                grayscale_cam,
-                use_rgb=True,
-            )
+            overlay = render_cam_overlay(image_tensor, grayscale_cam)
             row_index = 0 if is_correct else 1
             axis = axes[row_index, column]
             axis.imshow(overlay)

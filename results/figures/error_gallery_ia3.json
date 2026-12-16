@@ -1,0 +1,96 @@
+{
+  "method": "ia3",
+  "seed": 42,
+  "count": 12,
+  "source_predictions": "results/predictions/test_ia3.csv",
+  "image_source": "datasets",
+  "hash_verified": true,
+  "label_verified": true,
+  "note": "selection is illustrative; full list in error_analysis CSV",
+  "examples": [
+    {
+      "source_split": "train",
+      "source_index": 13385,
+      "sha256": "2d3e23a56fd3badca5533d6fbc9c8d25dfa13e0ad427642dc33623f16e0bf501",
+      "true_label": "dino30",
+      "predicted_label": "Thalassiosira"
+    },
+    {
+      "source_split": "train",
+      "source_index": 1836,
+      "sha256": "6786d4155934557589402bc7713d722087bbf7b78115350325cae2779a35768b",
+      "true_label": "dino30",
+      "predicted_label": "Thalassiosira"
+    },
+    {
+      "source_split": "validation",
+      "source_index": 212,
+      "sha256": "c8d302681c5552f6ce01945b3e0d6fe13a8e5defa990c202432e6503d868e9db",
+      "true_label": "Leptocylindrus",
+      "predicted_label": "Rhizosolenia"
+    },
+    {
+      "source_split": "train",
+      "source_index": 17219,
+      "sha256": "9f680be8205a3eaba0635bf465d3eb1c3e1def43cbbeacc0765545d5f9fae276",
+      "true_label": "Leptocylindrus",
+      "predicted_label": "Rhizosolenia"
+    },
+    {
+      "source_split": "validation",
+      "source_index": 4276,
+      "sha256": "f75cf61fa27b856fd4612c764003707f7736168e04594dbc6b54a37a95e246c7",
+      "true_label": "Rhizosolenia",
+      "predicted_label": "Leptocylindrus"
+    },
+    {
+      "source_split": "train",
+      "source_index": 29985,
+      "sha256": "1bce2d765f07b5363c378533183cb4fddc0c65b3593d6c87bbf066665fe81533",
+      "true_label": "Rhizosolenia",
+      "predicted_label": "Leptocylindrus"
+    },
+    {
+      "source_split": "train",
+      "source_index": 20082,
+      "sha256": "1ccaf4735756c4f29c9dbb56fe13c4a0c97a43ca829fab1a0408311b69ace2c9",
+      "true_label": "dino30",
+      "predicted_label": "Prorocentrum"
+    },
+    {
+      "source_split": "test",
+      "source_index": 858,
+      "sha256": "c49875e0ffb066986d434506d42558ac8fbbca74456c328e14cbe194d0cd76c8",
+      "true_label": "dino30",
+      "predicted_label": "Prorocentrum"
+    },
+    {
+      "source_split": "train",
+      "source_index": 21010,
+      "sha256": "b5214e76d6bde52023fab34f92c6bc862462804d18802fbea94a2baec2eef4d8",
+      "true_label": "Thalassionema",
+      "predicted_label": "pennate"
+    },
+    {
+      "source_split": "train",
+      "source_index": 2762,
+      "sha256": "b641f2accaf62a7cb03a6f6444f135e9fe0e7a5f707fa14b9fabcedd758c9ef3",
+      "true_label": "Cerataulina",
+      "predicted_label": "Leptocylindrus"
+    },
+    {
+      "source_split": "train",
+      "source_index": 26205,
+      "sha256": "a9005d1b4daf673e950218cd8b072eb6bf6073b06237806b3c406af952b5b49f",
+      "true_label": "Cylindrotheca",
+      "predicted_label": "Leptocylindrus"
+    },
+    {
+      "source_split": "validation",
+      "source_index": 128,
+      "sha256": "6f4a5f4746e3ccdf2cbe69e434c1c7118d8cedcf8985e21d3a7f57b53c1b7ce4",
+      "true_label": "Leptocylindrus",
+      "predicted_label": "Guinardia_delicatula"
+    }
+  ]
+}
