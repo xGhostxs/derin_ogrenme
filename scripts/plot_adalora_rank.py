@@ -1,7 +1,14 @@
 
+"""Plot the AdaLoRA active rank budget across training from the training log."""
+
+from __future__ import annotations
+
 import json
 from pathlib import Path
 
+import matplotlib
+
+matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 
 
@@ -28,10 +35,25 @@ def main():
     rank_mins = [item["rank_min"] for item in rank_history]
     rank_maxs = [item["rank_max"] for item in rank_history]
 
-    # Rank budget values
-    init_rank_sum = 84 * 12
-    target_rank_sum = 84 * 8
-    reached_target_epoch = 17
+    # Rank budget values derived from the log: 84 layers, 12 -> 8 ranks per layer
+    init_rank_per_layer = 12
+    target_rank_per_layer = 8
+    max_rank_sum = max(rank_sums)
+    num_layers, remainder = divmod(max_rank_sum, init_rank_per_layer)
+    if remainder != 0:
+        raise ValueError(
+            f"rank_sum ({max_rank_sum}) {init_rank_per_layer} katına tam bölünmüyor"
+        )
+    init_rank_sum = num_layers * init_rank_per_layer
+    target_rank_sum = num_layers * target_rank_per_layer
+    reached_epochs = [
+        epoch
+        for epoch, rank_sum in zip(epochs, rank_sums)
+        if rank_sum == target_rank_sum
+    ]
+    if not reached_epochs:
+        raise ValueError(f"Hedef rank bütçesine ({target_rank_sum}) ulaşılan epoch yok")
+    reached_target_epoch = reached_epochs[0]
 
     OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
 
@@ -110,7 +132,11 @@ def main():
     # Annotate temporary mask update states
     rank_by_epoch = dict(zip(epochs, rank_sums))
 
-    for epoch in [4, 11]:
+    for epoch in [
+        e
+        for e, total in zip(epochs, rank_sums)
+        if target_rank_sum < total < init_rank_sum
+    ]:
         value = rank_by_epoch[epoch]
 
         ax1.annotate(

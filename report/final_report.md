@@ -218,11 +218,11 @@ kaynağıdır. Sınıf bazlı tam tablolar
 `results/tables/error_analysis_*.csv` dosyalarındadır.
 
 Yanlış sınıflandırılan örneklerin galerisi `results/figures/error_gallery_ia3.png`
-ve `results/figures/error_gallery_adalora.png` dosyalarındadır. Hatalar
-özellikle `Leptocylindrus`, `Rhizosolenia`, `Cerataulina` ve
-`Guinardia_delicatula` arasındaki ince morfolojik ayrımlarda yoğunlaşmaktadır.
-Galeri temsilî örnekler içerir; tam liste `results/tables/error_analysis_*.csv`
-dosyasındadır.
+ve `results/figures/error_gallery_adalora.png` dosyalarındadır. Test hataları en
+çok `dino30 → Thalassiosira` karışmasında (IA³ 16, AdaLoRA 15) ve
+`Leptocylindrus`'un `Rhizosolenia`, `Cerataulina` ve `Guinardia_delicatula` ile
+karıştırılmasında yoğunlaşmaktadır. Galeri temsilî örnekler içerir; tam liste
+`results/tables/error_analysis_*.csv` dosyasındadır.
 
 ### 4.5 Eğitim eğrileri ve Grad-CAM
 
@@ -345,4 +345,4 @@ python scripts\collect_results.py
   `results/figures/adalora_rank_budget.{png,json}`,
   `results/figures/error_gallery_*.{png,json}`.
 - İlgili betik ve modüller: `src/xai.py`, `scripts/plot_adalora_rank.py`,
-  `scripts/generate_error_gallery.py`. 
+  `scripts/generate_error_gallery.py`.

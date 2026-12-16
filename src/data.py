@@ -1,4 +1,5 @@
 """WHOI-Plankton dataset loading and ImageNet-style transforms."""
+
 from __future__ import annotations
 
 import csv
@@ -14,7 +15,6 @@ from torchvision import transforms
 
 if TYPE_CHECKING:
     from datasets import DatasetDict
-
 
 
 IMAGENET_MEAN = (0.485, 0.456, 0.406)
@@ -156,7 +156,7 @@ def load_prepared_whoi_splits(
 ) -> tuple[list[str], dict[str, list[dict]], DatasetDict]:
     """Load frozen rows as metadata; image data stays in the Arrow-backed dataset."""
     from datasets import load_dataset
-    
+
     data_path = Path(data_dir)
     class_names = json.loads(
         (data_path / "class_names.json").read_text(encoding="utf-8")

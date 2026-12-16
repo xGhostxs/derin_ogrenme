@@ -20,23 +20,23 @@ Fitoplankton tür sınıflandırması için EVA-02-Base üzerinde iki PEFT yönt
 ## Klasör yapısı
 
 ```text
-src/models.py              # EVA-02 + IA³ / AdaLoRA fabrikası (Cankat)
-src/data.py                # WHOI dataset, transforms ve frozen split yükleyici
-src/evaluate.py            # Metrikler ve paired istatistik
-src/xai.py                     # Grad-CAM yardımcıları
-scripts/inspect_modules.py # hedef modül isimlerini doğrular
-scripts/smoke_test.py      # G1: dataset olmadan forward/backward testi
-scripts/train.py           # Gerçek WHOI eğitim koşusu
-scripts/evaluate.py        # Test metrics, confusion ve paired testler
-scripts/generate_gradcam.py # Grad-CAM galerisi
-scripts/plot_adalora_rank.py   # AdaLoRA rank bütçesi grafiği
+src/models.py                     # EVA-02 + IA³ / AdaLoRA fabrikası (Cankat)
+src/data.py                       # WHOI dataset, transforms ve frozen split yükleyici
+src/evaluate.py                   # Metrikler ve paired istatistik
+src/xai.py                        # Grad-CAM yardımcıları
+scripts/inspect_modules.py        # hedef modül isimlerini doğrular
+scripts/smoke_test.py             # G1: dataset olmadan forward/backward testi
+scripts/train.py                  # Gerçek WHOI eğitim koşusu
+scripts/evaluate.py               # Test metrics, confusion ve paired testler
+scripts/generate_gradcam.py       # Grad-CAM galerisi
+scripts/plot_adalora_rank.py      # AdaLoRA rank bütçesi grafiği
 scripts/generate_error_gallery.py # Yanlış sınıflandırılan görüntü galerisi
-notebooks/                 # Colab notebook'ları
-configs/                   # IA³ ve AdaLoRA hiperparametreleri
-docs/                      # ekip içi entegrasyon ve devir notları
-results/                   # JSON, figür, checkpoint (checkpoint'ler git dışı)
-report/final_report.md     # Gerçek koşu sonuçlarıyla nihai rapor
-slides/proje_sunum.md      # 10 dakikalık konuşma/slayt taslağı
+notebooks/                        # Colab notebook'ları
+configs/                          # IA³ ve AdaLoRA hiperparametreleri
+docs/                             # ekip içi entegrasyon ve devir notları
+results/                          # JSON, figür, checkpoint (checkpoint'ler git dışı)
+report/final_report.md            # Gerçek koşu sonuçlarıyla nihai rapor
+slides/proje_sunum.md             # 10 dakikalık konuşma/slayt taslağı
 ```
 
 ## Hızlı başlangıç (Colab)
@@ -119,7 +119,7 @@ Ayrıntılı rapor: `report/final_report.md`; sunum: `slides/proje_sunum.md`.
   `results/metrics/statistical_tests.json`.
 - Rank ve hata galerisi figürleri: `results/figures/adalora_rank_budget.png`,
   `results/figures/error_gallery_ia3.png`,
-  `results/figures/error_gallery_adalora.png`. 
+  `results/figures/error_gallery_adalora.png`.
 
 ## Veri, eğitim ve değerlendirme
 

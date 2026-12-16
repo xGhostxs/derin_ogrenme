@@ -1,4 +1,10 @@
-"""Generate representative misclassified test image galleries with SHA-256 verification."""
+"""Generate representative misclassified test image galleries from the frozen split.
+
+The primary `datasets` backend recomputes each image's pixel SHA-256 and compares
+it with data/splits.csv. The HF Dataset Viewer fallback verifies class names and
+dimensions only, because the viewer serves JPEG-re-encoded images whose pixels
+no longer hash to the parquet-derived SHA-256.
+"""
 
 from __future__ import annotations
 
@@ -156,12 +162,16 @@ def _fetch_via_viewer_api(
                 break
 
         raw_label = hf_row.get("label")
-        if label_names is not None and isinstance(raw_label, int):
-            if label_names[raw_label] != row["true_label"]:
-                raise ValueError(
-                    f"Sınıf uyuşmazlığı ({source_split}[{idx}]): "
-                    f"HF='{label_names[raw_label]}', CSV='{row['true_label']}'"
-                )
+        if label_names is None or not isinstance(raw_label, int):
+            raise ValueError(
+                f"Sınıf etiketi doğrulanamadı ({source_split}[{idx}]): "
+                "viewer yanıtında label şeması eksik"
+            )
+        if label_names[raw_label] != row["true_label"]:
+            raise ValueError(
+                f"Sınıf uyuşmazlığı ({source_split}[{idx}]): "
+                f"HF='{label_names[raw_label]}', CSV='{row['true_label']}'"
+            )
 
         img_info = hf_row["image"]
         img = Image.open(io.BytesIO(_http_get_bytes(img_info["src"], headers)))
@@ -175,15 +185,30 @@ def _fetch_via_viewer_api(
 def fetch_verified_images(
     repo: str,
     selected_rows: list[dict],
-) -> dict[str, Image.Image]:
+) -> tuple[dict[str, Image.Image], dict[str, object]]:
+    """Fetch images and return `(images_by_sha, verification_metadata)`."""
     try:
-        return _fetch_via_datasets(repo, selected_rows)
+        images = _fetch_via_datasets(repo, selected_rows)
     except (ImportError, OSError) as exc:
         print(
             f"[uyarı] datasets kullanılamadı ({exc}); HF Dataset Viewer API yedek yoluna geçiliyor...",
             flush=True,
         )
-        return _fetch_via_viewer_api(repo, selected_rows)
+        images = _fetch_via_viewer_api(repo, selected_rows)
+        return images, {
+            "image_source": "hf-viewer-api",
+            "hash_verified": False,
+            "label_verified": True,
+            "note": (
+                "Viewer API serves JPEG-re-encoded images; class names and "
+                "dimensions were verified, pixel SHA-256 could not be compared."
+            ),
+        }
+    return images, {
+        "image_source": "datasets",
+        "hash_verified": True,
+        "label_verified": True,
+    }
 
 
 def load_test_splits(splits_path: Path) -> dict[tuple[str, int], dict]:
@@ -199,9 +224,14 @@ def load_top_confusion_pairs(
     error_table_path: Path,
     top_k: int = 4,
 ) -> list[tuple[str, str]]:
+    """Return the most frequent (true, predicted) error pairs.
+
+    Supports both per-row error lists (results/tables/error_analysis_*.csv) and
+    pre-aggregated tables that carry a `count` or `errors` column.
+    """
     if not error_table_path.exists():
         return []
-    pairs: list[tuple[tuple[str, str], int]] = []
+    pair_counts: Counter[tuple[str, str]] = Counter()
     with error_table_path.open("r", encoding="utf-8", newline="") as handle:
         reader = csv.DictReader(handle)
         if not reader.fieldnames:
@@ -209,19 +239,12 @@ def load_top_confusion_pairs(
         for row in reader:
             true_lbl = row.get("true_label") or row.get("true") or ""
             pred_lbl = row.get("predicted_label") or row.get("predicted") or ""
-            count_val = row.get("count") or row.get("errors") or "0"
-            if true_lbl and pred_lbl and true_lbl != pred_lbl:
-                pairs.append(((true_lbl, pred_lbl), int(float(count_val))))
-    pairs.sort(key=lambda item: item[1], reverse=True)
-    seen: set[tuple[str, str]] = set()
-    ordered: list[tuple[str, str]] = []
-    for pair, _ in pairs:
-        if pair not in seen:
-            seen.add(pair)
-            ordered.append(pair)
-        if len(ordered) >= top_k:
-            break
-    return ordered
+            if not true_lbl or not pred_lbl or true_lbl == pred_lbl:
+                continue
+            weight_raw = row.get("count") or row.get("errors")
+            weight = int(float(weight_raw)) if weight_raw else 1
+            pair_counts[(true_lbl, pred_lbl)] += weight
+    return [pair for pair, _ in pair_counts.most_common(top_k)]
 
 
 def select_representative_errors(
@@ -378,13 +401,21 @@ def main() -> None:
     )
 
     print(
-        f"[{args.method}] {len(selected)} örnek çekiliyor ve "
-        f"class_name + SHA-256 ile doğrulanıyor...",
+        f"[{args.method}] en sık karışma çiftleri: {top_pairs}",
         flush=True,
     )
-    images_by_sha = fetch_verified_images(
+    print(
+        f"[{args.method}] {len(selected)} örnek çekiliyor ve doğrulanıyor...",
+        flush=True,
+    )
+    images_by_sha, verification = fetch_verified_images(
         repo=args.repo,
         selected_rows=selected,
+    )
+    print(
+        f"[{args.method}] görüntü kaynağı: {verification['image_source']} "
+        f"(hash_verified={verification['hash_verified']})",
+        flush=True,
     )
 
     output_png = args.results_dir / "figures" / f"error_gallery_{args.method}.png"
@@ -397,6 +428,14 @@ def main() -> None:
         output_png=output_png,
     )
 
+    verification_fields = {
+        "image_source": verification["image_source"],
+        "hash_verified": verification["hash_verified"],
+        "label_verified": verification["label_verified"],
+    }
+    if verification.get("note"):
+        verification_fields["verification_note"] = verification["note"]
+
     output_json.write_text(
         json.dumps(
             {
@@ -404,6 +443,7 @@ def main() -> None:
                 "seed": args.seed,
                 "count": len(selected),
                 "source_predictions": f"results/predictions/test_{args.method}.csv",
+                **verification_fields,
                 "note": "selection is illustrative; full list in error_analysis CSV",
                 "examples": selected,
             },
