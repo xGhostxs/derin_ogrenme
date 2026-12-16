@@ -217,6 +217,13 @@ kaynağıdır. Sınıf bazlı tam tablolar
 `results/tables/classification_report_adalora.csv` ve hata listeleri
 `results/tables/error_analysis_*.csv` dosyalarındadır.
 
+Yanlış sınıflandırılan örneklerin galerisi `results/figures/error_gallery_ia3.png`
+ve `results/figures/error_gallery_adalora.png` dosyalarındadır. Hatalar
+özellikle `Leptocylindrus`, `Rhizosolenia`, `Cerataulina` ve
+`Guinardia_delicatula` arasındaki ince morfolojik ayrımlarda yoğunlaşmaktadır.
+Galeri temsilî örnekler içerir; tam liste `results/tables/error_analysis_*.csv`
+dosyasındadır.
+
 ### 4.5 Eğitim eğrileri ve Grad-CAM
 
 Eğitim/validation kayıp ve validation macro-F1 eğrileri
@@ -231,6 +238,11 @@ Grad-CAM galerileri `results/figures/gradcam_ia3.png` ve
 çıktısıdır. Görseller, modellerin doğru ve yanlış örneklerde ağırlıklı olarak
 hücre gövdesine baktığını göstermektedir; ancak bu, modelin biyolojik olarak
 doğru gerekçeyle karar verdiğinin kanıtı değildir.
+
+AdaLoRA rank bütçesi `1008`den başlayıp epoch 17'de `672`ye indi; epoch 4 ve
+11'deki geçici düşüşler allocator mask güncellemelerinin ara durumlarıdır
+(`results/figures/adalora_rank_budget.png`). Grad-CAM yardımcıları `src/xai.py`
+modülünde yer almaktadır.
 
 ### 4.6 Early stopping ve bütçe notu
 
@@ -329,3 +341,8 @@ python scripts\collect_results.py
 
 - Checkpoint'ler (`results/checkpoints/`) boyut nedeniyle Git dışında tutulur;
   log, metrik, tahmin, tablo ve figürler repoda izlenir.
+- Yeni figürler ve meta veriler:
+  `results/figures/adalora_rank_budget.{png,json}`,
+  `results/figures/error_gallery_*.{png,json}`.
+- İlgili betik ve modüller: `src/xai.py`, `scripts/plot_adalora_rank.py`,
+  `scripts/generate_error_gallery.py`. 
