@@ -166,14 +166,13 @@ def main() -> None:
         annotations = np.empty(matrix.shape, dtype=object)
         for row in range(matrix.shape[0]):
             for column in range(matrix.shape[1]):
-                annotations[row, column] = (
-                    f"{normalized[row, column]:.2f}\n(n={matrix[row, column]})"
-                )
+                annotations[row, column] = f"{normalized[row, column]:.2f}"
         figure, axis = plt.subplots(figsize=(13, 11))
         sns.heatmap(
             normalized,
             annot=annotations,
             fmt="",
+            annot_kws={"size": 11},
             cmap="viridis",
             xticklabels=class_names,
             yticklabels=class_names,
@@ -258,10 +257,12 @@ def main() -> None:
         palette=PALETTE,
         ax=axis,
     )
-    axis.set_ylim(0, 1)
+    axis.set_ylim(0, 1.12)
+    axis.set_yticks([0, 0.2, 0.4, 0.6, 0.8, 1.0])
     axis.set_ylabel("Skor")
     axis.set_xlabel("")
     axis.set_title("IA³ ve AdaLoRA — sabit test seti")
+    axis.legend(loc="upper right", ncol=2, frameon=False)
     comparison_figure.tight_layout()
     comparison_figure.savefig(
         figures_dir / "comparison_metrics.png",

@@ -275,8 +275,13 @@ def main() -> None:
     axis.bar(positions, test_counts, bottom=val_bottom, label="Test")
     axis.set_xticks(list(positions), class_names, rotation=45, ha="right")
     axis.set_ylabel("Benzersiz görüntü sayısı")
-    axis.set_title("WHOI: stratified sınıf dağılımı")
-    axis.legend()
+    axis.set_title("WHOI: stratified sınıf dağılımı", pad=30)
+    axis.legend(
+        loc="lower center",
+        bbox_to_anchor=(0.5, 1.0),
+        ncol=3,
+        frameon=False,
+    )
     fig.tight_layout()
     fig.savefig(
         figure_dir / "eda_class_distribution.png",

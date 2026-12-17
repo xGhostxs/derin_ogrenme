@@ -6,6 +6,8 @@
 *.jpg binary
 *.jpeg binary
 *.gif binary
+*.pdf binary
+*.pptx binary
 *.pt binary
 *.pth binary
 *.safetensors binary

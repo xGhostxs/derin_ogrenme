@@ -17,14 +17,10 @@ drive.mount('/content/drive')
 ```
 
 ```bash
-!git clone --branch cankat/fix-salih-pipeline \
-    https://github.com/xGhostxs/derin_ogrenme.git /content/derin-ogrenme-proje
+!git clone https://github.com/xGhostxs/derin_ogrenme.git /content/derin-ogrenme-proje
 %cd /content/derin-ogrenme-proje
 !pip -q install -r requirements.txt
 ```
-
-PR birleştikten sonra `--branch cankat/fix-salih-pipeline` yerine `main`
-kullanın.
 
 Daha önce açılmış bir Colab klonunuz varsa notebook'u yeniden çalıştırmadan
 önce kodu güncelleyin; aksi halde resume düzeltmesi uygulanmaz:

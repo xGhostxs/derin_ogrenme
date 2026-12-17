@@ -6,6 +6,7 @@ Fitoplankton tür sınıflandırması için EVA-02-Base üzerinde iki PEFT yönt
 > Gerçek T4 koşuları tamamlandı. AdaLoRA 20/20 epoch; IA³ 17/20'de early
 > stopping (patience 4). Nihai sonuçlar `report/final_report.md`,
 > `slides/proje_sunum.md` ve `results/tables/final_results.md` içindedir.
+> Teslim dosyaları: `report/final_report.pdf` ve `slides/proje_sunum.pptx`.
 > Hiçbir deney metriği tahmin edilmemiştir.
 
 ## Ekip
@@ -16,6 +17,22 @@ Fitoplankton tür sınıflandırması için EVA-02-Base üzerinde iki PEFT yönt
 | Salih | Veri & eğitim döngüsü |
 | Buse | Değerlendirme, XAI & istatistik |
 | Yusuf | Dokümantasyon, sunum & teslim |
+
+## Teslim dosyaları
+
+| Dosya | İçerik |
+| :--- | :--- |
+| [`report/final_report.pdf`](report/final_report.pdf) | 13 sayfa, A4; kapak, 5 tablo, 11 figür altyazısı, yer imleri ve sayfa numaraları |
+| [`slides/proje_sunum.pptx`](slides/proje_sunum.pptx) | 10 slayt, 16:9; konuşmacı notları, alt metinli figürler ve düzenlenebilir tablolar |
+
+Markdown kaynakları: `report/final_report.md`, `slides/proje_sunum.md`.
+Teslim dosyalarını yeniden üretmek için (Windows + Word/PowerPoint COM):
+
+```powershell
+pip install -r requirements-deliverables.txt
+python scripts\build_report_pdf.py
+python scripts\build_slides.py
+```
 
 ## Klasör yapısı
 
@@ -31,12 +48,16 @@ scripts/evaluate.py               # Test metrics, confusion ve paired testler
 scripts/generate_gradcam.py       # Grad-CAM galerisi
 scripts/plot_adalora_rank.py      # AdaLoRA rank bütçesi grafiği
 scripts/generate_error_gallery.py # Yanlış sınıflandırılan görüntü galerisi
+scripts/build_report_pdf.py       # Markdown → DOCX → PDF rapor üretimi
+scripts/build_slides.py           # 10 slaytlık PPTX üretimi
 notebooks/                        # Colab notebook'ları
 configs/                          # IA³ ve AdaLoRA hiperparametreleri
 docs/                             # ekip içi entegrasyon ve devir notları
 results/                          # JSON, figür, checkpoint (checkpoint'ler git dışı)
 report/final_report.md            # Gerçek koşu sonuçlarıyla nihai rapor
+report/final_report.pdf           # Teslim PDF raporu (13 sayfa)
 slides/proje_sunum.md             # 10 dakikalık konuşma/slayt taslağı
+slides/proje_sunum.pptx           # Teslim sunumu (10 slayt, 16:9)
 ```
 
 ## Hızlı başlangıç (Colab)
@@ -101,7 +122,8 @@ komutundan önce `$env:USE_TF='0'` ayarlayın.
 
 Gerçek WHOI koşuları tamamlandı; tüm sayılar `results/logs/`,
 `results/metrics/` ve `results/predictions/` altındaki çıktılardan alınmıştır.
-Ayrıntılı rapor: `report/final_report.md`; sunum: `slides/proje_sunum.md`.
+Ayrıntılı rapor: `report/final_report.pdf` / `report/final_report.md`;
+sunum: `slides/proje_sunum.pptx` / `slides/proje_sunum.md`.
 
 | Yöntem | Epoch | Eğitilebilir param. | Val macro-F1 | Test macro-F1 | Balanced acc. | Kappa | Süre | Peak VRAM |
 | :--- | :--- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
@@ -203,8 +225,8 @@ allocator ilerletilmez; koşu durdurulmadan atlanan adım sayısı kaydedilir.
 Eğitim en iyi validation macro-F1 checkpoint'ini ve son epoch resume durumunu
 kaydeder. JSON/CSV logları `results/logs/`, checkpoint'ler
 `results/checkpoints/`, test tahminleri `results/predictions/` altındadır.
-`results/logs/` Git ignore dışında tutulur; gerçek koşu kayıtları oluştuğunda
-versiyon kontrolüne eklenebilir. İki koşu tamamlandıktan sonra:
+`results/logs/` sürüm kontrolüne dahildir; gerçek koşu kayıtları repoda
+tutulur. İki koşu tamamlandıktan sonra:
 
 ```powershell
 python scripts\evaluate.py
