@@ -9,7 +9,7 @@
 
 **Bulut Altı Biyo-İndikatör Analizi**  
 EVA-02 üzerinde IA³ ve AdaLoRA ile fitoplankton sınıflandırması  
-Ekip: Cankat · Salih · Buse · Yusuf
+Ekip: Eyüp Cankat Sümer · Buse Gündüz · Salih Emre Kesici · Yusuf Karaman
 
 Konuşma: “Bu projede, mikroskop görüntülerinden 12 fitoplankton sınıfını
 sınıflandırmak için büyük bir görsel temel modeli iki hafif adaptör
@@ -55,6 +55,8 @@ Görsel: `results/figures/eda_class_distribution.png`.
   263 optimizer adımı/epoch, planlanan 5.260 adım.
 - AMP overflow'da scheduler/allocator ilerletilmez; IA³'te 1, AdaLoRA'da 2
   optimizer adımı atlandı.
+- Not: `src/data.py` ImageNet normalizasyonu kullanır; timm'in EVA-02
+  varsayılanı CLIP normalizasyonudur. Bu fark sınırlılık olarak raporlanır.
 
 Görsel: `scripts/prepare_whoi_data.py` → `scripts/train.py` →
 `scripts/evaluate.py` akışı.
@@ -62,16 +64,33 @@ Görsel: `scripts/prepare_whoi_data.py` → `scripts/train.py` →
 ## 5. EVA-02 — 1:00 (Cankat)
 
 - EVA-02 Base, timm 224 px varyantı: `eva02_base_patch14_224.mim_in22k`.
-- Önceden eğitilmiş backbone ve 12 sınıflı öğrenilebilir classification head.
-- PEFT fabrikası: `src/models.py`; `head` eğitimde açık.
+- ViT-B/14 mimarisi: 224×224 giriş, 14×14 patch (256 patch token + 1 sınıf
+  token), 768 gizli boyut, 12 blok, 12 dikkat başlığı (başlık boyutu 64).
+- Her blokta ayrı `attn.q_proj/k_proj/v_proj/proj` projeksiyonları ve SwiGLU
+  MLP (768→2048→768: `mlp.fc1_g` kapı, `mlp.fc1_x` değer, `mlp.fc2` çıkış);
+  MLP içinde 2048 boyutlu ek LayerNorm.
+- Konum bilgisi RoPE + öğrenilebilir mutlak konum gömme ile verilir; son
+  temsil `fc_norm` LayerNorm + ortalama havuzlama ile elde edilir.
+- Ön eğitim: ImageNet-22K üzerinde öz-denetimli masked image modeling (MIM);
+  EVA-CLIP öğretmeni; maskelenen bölgelerin dil hizalı görsel özellikleri
+  negatif kosinüs benzerliği kaybıyla yeniden kurulur; etiket kullanılmaz.
+- Timm model kartı: 85,8M parametre, 224×224 girişte 23,2 GMACs.
+- Önceden eğitilmiş backbone dondurulur; 12 sınıflı öğrenilebilir head ve PEFT
+  adaptörleri eğitilir (`src/models.py`).
 - G1 smoke test doğrulaması altyapı testidir; gerçek sınıflandırma performansı
-  değildir.
-- Gerçek koşularda da aynı parametre sayıları ölçüldü.
+  değildir. Gerçek koşularda da aynı parametre sayıları ölçüldü.
 
 ## 6. IA³ — 1:00 (Cankat)
 
-- Backbone ağırlıkları dondurulur.
-- Öğrenilebilir ölçek vektörleri ara aktivasyonlara uygulanır.
+- Backbone ağırlıkları dondurulur; öğrenilebilir ölçek vektörleri ara
+  aktivasyonlara uygulanır.
+- Hedef modüller her blokta 7 lineer katman: `attn.q_proj`, `attn.k_proj`,
+  `attn.v_proj`, `attn.proj`, `mlp.fc1_g`, `mlp.fc1_x`, `mlp.fc2`
+  (12 blok × 7 = 84 katman); `modules_to_save=["head"]`, `task_type=None`.
+- `feedforward_modules=["mlp.fc1_g", "mlp.fc1_x", "mlp.fc2"]`: FF ölçekleri
+  girişe (1×768, 1×768, 1×2048), dikkat projeksiyonları çıkışa (768×1)
+  uygulanır. Blok başına 6.656 adaptör parametresi; 79.872 adaptör + 9.228
+  head = **89.100** eğitilebilir parametre.
 - Gerçek koşuda **89.100 / 85.857.048** eğitilebilir parametre; oran
   **%0,1038**.
 - Eğitim süresi **2.982 s** (49 dk 42 s); peak VRAM **5,365 GiB**.
@@ -81,16 +100,22 @@ Görsel: `scripts/prepare_whoi_data.py` → `scripts/train.py` →
 
 ## 7. AdaLoRA — 1:00 (Cankat)
 
-- LoRA'nın düşük-rank güncellemesi eğitimde dinamik rank bütçesiyle dağıtılır.
-- `init_r=12` → `target_r=8`; 84 katmanda toplam etkin rank hedefi 672.
+- LoRA'nın düşük-rank güncellemesi eğitimde dinamik rank bütçesiyle dağıtılır;
+  aynı 84 hedef katman kullanılır.
+- `init_r=12` → `target_r=8`; 84 katmanda toplam etkin rank 1008'den 672'ye
+  iner (hedef bütçe). `total_step=5.260` için `tinit=526`, `tfinal=1.052`.
 - Gerçek optimizer adımları önceden hesaplanır; her başarılı adım sonrası
-  global-step güncellenir.
+  global-step ve rank dağılımı güncellenir.
 - Gerçek koşuda **2.111.484 / 87.879.516** eğitilebilir parametre; oran
   **%2,4027**.
 - Eğitim süresi **5.304 s** (88 dk 24 s); peak VRAM **3,108 GiB**.
 - 20/20 epoch; en iyi validation macro-F1 epoch 16'da **0,9493**.
 - Test macro-F1: **0,9457**.
-- IA³ ve AdaLoRA parametre bütçeleri eşit değildir; tabloda açıkça raporlanır.
+- Neden daha yüksek? Yaklaşık **23,7 kat** daha fazla eğitilebilir parametre,
+  düşük-rank A/B matrisleri + E ölçekleme vektörüyle daha ifade gücü yüksek
+  güncelleme, 84 katmanda önem tabanlı dinamik rank dağıtımı ve 20/20 epoch
+  (5.258 optimizer adımı; IA³ 17/20 ve 4.470 adım). Ancak parametre, epoch/adım
+  ve öğrenme oranı (1e-3 vs 5e-4) bütçeleri eşit değildir.
 
 ## 8. Sonuçlar — 1:15 (Buse)
 
@@ -136,11 +161,12 @@ Görsel: `scripts/prepare_whoi_data.py` → `scripts/train.py` →
 - IA³, çok daha küçük bütçeyle 0,9257 macro-F1'e ulaşan güçlü bir
   parametre-verimliliği alternatifi.
 - Sınırlılıklar: küçük mirror, lisans belirsizliği, grup metadata'sı eksikliği,
-  tek seed, IA³'ün 17/20'de erken durması, eşit olmayan parametre bütçesi,
+  tek seed, IA³'ün 17/20'de erken durması, eşit olmayan parametre/epoch/adım
+  bütçesi ve öğrenme oranları, ImageNet vs CLIP normalizasyon farkı,
   dış doğrulamanın olmaması.
 - Gelecek iş: IA³'yü 20 epoch'a tamamlamak, AdaLoRA bütçesini IA³'e
   yaklaştırmak, çoklu seed, tam koleksiyon ve grup-bazlı split, bağımsız veri
-  kaynağında dış doğrulama.
+  kaynağında dış doğrulama, CLIP normalizasyonuyla karşılaştırma.
 
 ## Prova / son kontrol
 

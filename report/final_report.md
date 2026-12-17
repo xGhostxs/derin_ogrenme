@@ -9,7 +9,8 @@ epoch'ta early stopping (patience 4) ile durdu. Bu rapordaki tüm sayılar
 ## Özet
 
 Bu çalışma, WHOI-Plankton aynasından seçilen 12 fitoplankton sınıfını
-EVA-02-Base görsel temel modeli üzerinde sınıflandırmak ve IA³ ile AdaLoRA
+ImageNet-22K üzerinde masked image modeling (MIM) ile ön eğitilmiş EVA-02-Base
+görsel temel modeli üzerinde sınıflandırmak ve IA³ ile AdaLoRA
 parametre-verimli uyarlama yöntemlerini aynı dondurulmuş split'te
 karşılaştırmak üzere kurulmuştur. Veri seti 8.400 train, 1.800 validation ve
 1.800 test görüntüsünden oluşur; her sınıfta 700/150/150 görüntü vardır.
@@ -87,21 +88,72 @@ korunarak letterbox ile 224×224'e getirilir: uzun kenar 224 piksele ölçekleni
 kısa kenar siyah dolgu ile tamamlanır ve hiçbir kenar kırpılmaz. Eğitimde
 letterbox sonrası yatay/dikey çevirme, 180 dereceye kadar döndürme ve hafif
 parlaklık/kontrast değişimi uygulanır; validation ve test yalnızca letterbox ve
-normalizasyon kullanır. Bölme, augmentasyondan önce yapılır.
+normalizasyon kullanır. Bölme, augmentasyondan önce yapılır. Timm'in EVA-02
+model kartındaki varsayılan normalizasyon CLIP ortalama/standart sapmasıdır;
+projede ImageNet istatistikleri kullanılmıştır ve tamamlanmış koşular
+değiştirilmemiştir. Bu fark Sınırlılıklar bölümünde ayrıca belirtilmiştir.
 
 ### 3.2 Model ve uyarlama
 
-Timm `eva02_base_patch14_224.mim_in22k` sınıflandırma başlığı 12 sınıfa göre
-kurulur. PEFT modeli IA³ veya AdaLoRA adapter ile sarar; `head` eğitimde açık
-tutulur. Gerçek WHOI koşularında IA³ için **89.100 / 85.857.048** (%0,1038),
-AdaLoRA için **2.111.484 / 87.879.516** (%2,4027) eğitilebilir parametre
-ölçüldü. Bu değerler G1 smoke testindeki model yapısıyla tutarlıdır ve artık
-gerçek eğitim loglarıyla da doğrulanmıştır.
+**EVA-02-Base mimarisi ve ön eğitimi.** Omurga olarak timm'deki
+`eva02_base_patch14_224.mim_in22k` kullanılır. Model ViT-B/14 ailesindendir:
+224×224 giriş, 14×14 piksel patch (16×16 = 256 patch token + 1 sınıf token),
+768 gizli boyut, 12 transformer bloğu ve 12 dikkat başlığı (başlık boyutu 64)
+içerir. Her blokta ayrı `attn.q_proj`, `attn.k_proj`, `attn.v_proj`,
+`attn.proj` projeksiyonları; SwiGLU MLP (768→2048→768; `mlp.fc1_g` kapı,
+`mlp.fc1_x` değer, `mlp.fc2` çıkış) ve MLP içinde 2048 boyutlu ek bir
+LayerNorm bulunur. Konum bilgisi hem RoPE (dönel konum gömme) hem de
+öğrenilebilir mutlak konum gömme ile verilir; son temsil `fc_norm`
+LayerNorm'undan sonra ortalama havuzlama ile elde edilir. Timm model kartına
+göre model 85,8M parametre ve 224×224 girişte 23,2 GMACs'tır.
 
-AdaLoRA'da `total_step`, optimizer adımlarından hesaplanır ve her başarılı
-optimizer güncellemesinden sonra artan global step ile rank bütçesi güncellenir.
-Rank bütçesi `init_r=12`'den `target_r=8`'e iner; etkin rank toplamı hedef
-bütçede (84 katmanda 672) sabitlenir.
+Model, EVA-02 makalesindeki öz-denetimli masked image modeling (MIM) ön
+eğitimiyle ImageNet-22K üzerinde eğitilmiştir. MIM görevinde görüntünün bir
+kısmı maskelenir ve öğrenci ağı, maskelenen bölgelerin dil hizalı görsel
+özelliklerini EVA-CLIP öğretmeninin ürettiği hedeflere yaklaştırmaya çalışır;
+kayıp, öğrenci tahmini ile öğretmen özellikleri arasındaki negatif kosinüs
+benzerliğidir. Bu ön eğitim etiket kullanmaz; CLIP öğretmeni sayesinde görsel
+temsiller dil ile hizalanmış olur. Projede omurga dondurulur, yalnızca yeni
+başlatılan 12 sınıflı `head` (768×12 ağırlık + 12 bias = 9.228 parametre) ve
+PEFT adaptörleri eğitilir.
+
+**Adaptasyon hedef modülleri.** Timm modelleri Hugging Face
+`PreTrainedModel` olmadığından PEFT `task_type=None` ile sarılır;
+`modules_to_save=["head"]` başlığın dondurulmamasını sağlar. Her iki yöntemde
+de hedef modüller her blokta yedi lineer katmandır: `attn.q_proj`,
+`attn.k_proj`, `attn.v_proj`, `attn.proj`, `mlp.fc1_g`, `mlp.fc1_x`,
+`mlp.fc2`; 12 blokta toplam 84 lineer katman adapte edilir. IA³'te
+`feedforward_modules=["mlp.fc1_g", "mlp.fc1_x", "mlp.fc2"]` seçilir: bu üç
+katmanda ölçek vektörü girişe (sırasıyla 1×768, 1×768, 1×2048), dikkat
+projeksiyonlarında ise çıkışa (768×1) uygulanır. Böylece blok başına 6.656,
+toplamda 79.872 adaptör parametresi ve 9.228 başlık parametresiyle 89.100
+eğitilebilir parametre elde edilir.
+
+AdaLoRA'da aynı 84 katman `init_r=12`, `target_r=8`, `lora_alpha=16`,
+`lora_dropout=0.05` ve `deltaT=10` ile düşük-rank güncellemeler alır;
+`total_step=5.260` için `tinit=526` (warmup) ve `tfinal=1.052` (son ince ayar)
+seçilir. Rank bütçesi `tinit` ile `total_step - tfinal` arasında önem
+skorlarına göre katmanlar arasında yeniden dağıtılır ve her başarılı optimizer
+adımından sonra artan global step ile güncellenir. Etkin rank toplamı
+başlangıçta 1008 (84×12) iken epoch 17'de hedef bütçe olan 672'ye (84×8) iner.
+Gerçek WHOI koşularında IA³ için **89.100 / 85.857.048** (%0,1038), AdaLoRA
+için **2.111.484 / 87.879.516** (%2,4027) eğitilebilir parametre ölçüldü; bu
+değerler G1 smoke testindeki model yapısıyla tutarlıdır ve gerçek eğitim
+loglarıyla doğrulanmıştır.
+
+**AdaLoRA neden daha yüksek test macro-F1 elde etti?** Üç etken birlikte
+değerlendirilmelidir. Birincisi kapasite farkıdır: AdaLoRA 2.111.484
+eğitilebilir parametreyle IA³'ün 89.100 parametresinin yaklaşık 23,7 katını
+kullanır; IA³ yalnızca kanal bazlı çarpımsal ölçekleme yaparken AdaLoRA her
+katmanda düşük-rank A/B matrisleri ve E ölçekleme vektörüyle daha ifade gücü
+yüksek bir ağırlık güncellemesi öğrenir. İkincisi, AdaLoRA'nın önem tabanlı
+rank dağıtıcısı 84 katman arasında bütçeyi dinamik olarak yeniden
+paylaştırarak göreve duyarlı katmanlara daha fazla rank ayırır. Üçüncüsü
+bütçe ve optimizasyon farkıdır: AdaLoRA 20/20 epoch ve 5.258 optimizer adımı
+tamamlarken IA³ 17/20 epoch ve 4.470 adımda erken durmuştur. Bu nedenle fark
+tek başına "AdaLoRA yöntemi daha iyi" şeklinde nedensel yorumlanamaz;
+parametre, epoch/adım ve öğrenme oranı (IA³ 1e-3, AdaLoRA 5e-4) bütçeleri eşit
+değildir.
 
 ### 3.3 Eğitim ve adil karşılaştırma
 
@@ -287,22 +339,34 @@ edilmemiştir.
     rastgele başlatılmış modelle yapılan IA³/AdaLoRA resume kontrollerinde
     kesintisiz ve bölünmüş koşuların epoch geçmişi, adapter, optimizer ve
     (AdaLoRA'da) allocator durumları birebir eşleşmiştir.
+11. EVA-02'nin timm model kartındaki varsayılan normalizasyonu CLIP ortalama
+    ve standart sapmasıdır; bu projede `src/data.py` ImageNet ortalama ve
+    standart sapmasını kullanmıştır. Tamamlanmış koşular bu farkla
+    yürütülmüştür ve yeniden eğitim yapılmamıştır; bu uyumsuzluk sonuçları
+    etkilemiş olabilir ve ileride CLIP normalizasyonuyla karşılaştırma
+    yapılmalıdır.
+12. Öğrenme oranları (IA³ 1e-3, AdaLoRA 5e-4) ve tamamlanan optimizer adımı
+    sayıları (4.470 ve 5.258) eşit değildir; bu nedenle karşılaştırma eşit
+    ayarlanmış bir hiperparametre bütçesi deneyi değildir.
 
 ## 6. Sonuç ve gelecek çalışma
 
 Aynı dondurulmuş split'te AdaLoRA, IA³'e göre test macro-F1'de 2,01 yüzde
 puanı daha yüksek performans göstermiştir (0,9457'ye karşı 0,9257; McNemar
-p=0,000107). Ancak bu kazanç, yaklaşık 23,7 kat daha fazla eğitilebilir
-parametre ve yaklaşık 1,78 kat daha uzun eğitim süresiyle elde edilmiştir.
-IA³, çok daha küçük parametre bütçesiyle 0,9257 macro-F1'e ulaşarak güçlü bir
-parametre-verimliliği alternatifi olduğunu göstermiştir.
+p=0,000107). Bu fark, AdaLoRA'nın yaklaşık 23,7 kat daha fazla eğitilebilir
+parametresi, 84 katmanda dinamik rank dağıtımı ve 20/20 epoch tamamlamasıyla
+birlikte okunmalıdır; IA³ ise çok daha küçük parametre bütçesiyle 0,9257
+macro-F1'e ulaşarak güçlü bir parametre-verimliliği alternatifi olduğunu
+göstermiştir. AdaLoRA'nın kazancı yaklaşık 1,78 kat daha uzun eğitim süresi ve
+eşit olmayan epoch/parametre bütçeleriyle elde edilmiştir.
 
 Gelecek çalışmalar için öneriler: (i) IA³'yü 20 epoch'a tamamlayıp eşit epoch
 bütçesinde karşılaştırmak, (ii) AdaLoRA'nın parametre bütçesini IA³'e yakın
-seçerek eşit bütçeli bir karşılaştırma yapmak, (iii) en az üç seed ile sonuçların
-kararlılığını ölçmek, (iv) tam WHOI arşivi ve grup metadata'sı ile sızıntı
-kontrollü split kurmak ve (v) bağımsız bir veri kaynağında dış doğrulama
-yapmaktır.
+seçerek eşit bütçeli bir karşılaştırma yapmak, (iii) en az üç seed ile
+sonuçların kararlılığını ölçmek, (iv) tam WHOI arşivi ve grup metadata'sı ile
+sızıntı kontrollü split kurmak, (v) bağımsız bir veri kaynağında dış
+doğrulama yapmak ve (vi) EVA-02'nin varsayılan CLIP normalizasyonuyla
+ImageNet normalizasyonunu karşılaştırmaktır.
 
 ## Kaynaklar
 
@@ -310,6 +374,20 @@ yapmaktır.
   Annotated Plankton Images*. https://doi.org/10.1575/1912/7341
 - Hugging Face dataset mirror:
   https://huggingface.co/datasets/nf-whoi/whoi-plankton-small
+- Fang, Y., Sun, Q., Wang, X., Huang, T., Wang, X. ve Cao, Y. (2023).
+  *EVA-02: A Visual Representation for Neon Genesis*. arXiv:2303.11331;
+  *Image and Vision Computing*, 149, 105171 (2024).
+  https://doi.org/10.1016/j.imavis.2024.105171
+- Sun, Q., Fang, Y., Wu, L., Wang, X. ve Cao, Y. (2023). *EVA-CLIP:
+  Improved Training Techniques for CLIP at Scale*. arXiv:2303.15389
+- Liu, H., Tam, D., Muqeeth, M., Mohta, J., Huang, T., Bansal, M. ve
+  Raffel, C. (2022). *Few-Shot Parameter-Efficient Fine-Tuning is Better and
+  Cheaper than In-Context Learning*. NeurIPS 2022. arXiv:2205.05638
+- Zhang, Q., Chen, M., Bukharin, A., Karampatziakis, N., He, P., Cheng, Y.,
+  Chen, W. ve Zhao, T. (2023). *AdaLoRA: Adaptive Budget Allocation for
+  Parameter-Efficient Fine-Tuning*. ICLR 2023. arXiv:2303.10512
+- timm model kartı:
+  https://huggingface.co/timm/eva02_base_patch14_224.mim_in22k
 - Adaptör ve model uygulama ayrıntıları için proje kodu: `src/models.py`,
   `configs/ia3.yaml`, `configs/adalora.yaml`.
 
@@ -344,5 +422,8 @@ python scripts\collect_results.py
 - Yeni figürler ve meta veriler:
   `results/figures/adalora_rank_budget.{png,json}`,
   `results/figures/error_gallery_*.{png,json}`.
+- Nihai sonuçların çıktıları gömülü notebook'u:
+  `notebooks/final_results.ipynb` (mevcut `results/` dosyalarından üretilir;
+  yeniden eğitim gerektirmez).
 - İlgili betik ve modüller: `src/xai.py`, `scripts/plot_adalora_rank.py`,
   `scripts/generate_error_gallery.py`.
