@@ -530,7 +530,9 @@ def configure_document(doc: Document) -> None:
     doc.core_properties.subject = (
         "EVA-02 üzerinde IA³ ve AdaLoRA ile fitoplankton sınıflandırması"
     )
-    doc.core_properties.author = "Cankat, Salih, Buse, Yusuf"
+    doc.core_properties.author = (
+        "Eyüp Cankat Sümer, Buse Gündüz, Salih Emre Kesici, Yusuf Karaman"
+    )
     doc.core_properties.keywords = "EVA-02, IA3, AdaLoRA, fitoplankton, WHOI-Plankton"
     doc.core_properties.comments = "Derin Öğrenme Projesi final raporu"
     doc.core_properties.language = "tr-TR"
@@ -573,7 +575,12 @@ def add_title_page(doc: Document) -> None:
     set_paragraph_border(p, "bottom", "0F4C5C", sz=8, space=1)
 
     for text, size, color, bold in (
-        ("Ekip: Cankat · Salih · Buse · Yusuf", 11.0, INK, True),
+        (
+            "Ekip: Eyüp Cankat Sümer · Buse Gündüz · Salih Emre Kesici · Yusuf Karaman",
+            11.0,
+            INK,
+            True,
+        ),
         ("17 Aralık 2026", 10.5, GRAY, False),
         ("github.com/xGhostxs/derin_ogrenme", 10.0, TEAL, False),
     ):
@@ -964,6 +971,20 @@ def verify_pdf(pdf_path: Path) -> list[str]:
         "6. Sonuç ve gelecek çalışma",
         "Kaynaklar",
         "Ek: Yeniden üretilebilirlik",
+        "EVA-CLIP",
+        "masked image modeling",
+        "negatif kosinüs",
+        "SwiGLU",
+        "RoPE",
+        "attn.q_proj",
+        "mlp.fc1_g",
+        "mlp.fc1_x",
+        "84 lineer katman",
+        "tinit=526",
+        "Eyüp Cankat Sümer",
+        "Buse Gündüz",
+        "Salih Emre Kesici",
+        "Yusuf Karaman",
     ]
     for needle in expected:
         if needle not in normalized:

@@ -6,24 +6,26 @@ Fitoplankton tür sınıflandırması için EVA-02-Base üzerinde iki PEFT yönt
 > Gerçek T4 koşuları tamamlandı. AdaLoRA 20/20 epoch; IA³ 17/20'de early
 > stopping (patience 4). Nihai sonuçlar `report/final_report.md`,
 > `slides/proje_sunum.md` ve `results/tables/final_results.md` içindedir.
-> Teslim dosyaları: `report/final_report.pdf` ve `slides/proje_sunum.pptx`.
-> Hiçbir deney metriği tahmin edilmemiştir.
+> Teslim dosyaları: `report/final_report.pdf`, `slides/proje_sunum.pptx` ve
+> çıktıları gömülü `notebooks/final_results.ipynb`. Hiçbir deney metriği
+> tahmin edilmemiştir.
 
 ## Ekip
 
 | Üye | Görev |
 | :--- | :--- |
-| Cankat | Model & PEFT + teknik entegrasyon |
-| Salih | Veri & eğitim döngüsü |
-| Buse | Değerlendirme, XAI & istatistik |
-| Yusuf | Dokümantasyon, sunum & teslim |
+| Eyüp Cankat Sümer | Model & PEFT + teknik entegrasyon |
+| Salih Emre Kesici | Veri & eğitim döngüsü |
+| Buse Gündüz | Değerlendirme, XAI & istatistik |
+| Yusuf Karaman | Dokümantasyon, sunum & teslim |
 
 ## Teslim dosyaları
 
 | Dosya | İçerik |
 | :--- | :--- |
-| [`report/final_report.pdf`](report/final_report.pdf) | 13 sayfa, A4; kapak, 5 tablo, 11 figür altyazısı, yer imleri ve sayfa numaraları |
+| [`report/final_report.pdf`](report/final_report.pdf) | 14 sayfa, A4; kapak, 5 tablo, 11 figür altyazısı, yer imleri ve sayfa numaraları |
 | [`slides/proje_sunum.pptx`](slides/proje_sunum.pptx) | 10 slayt, 16:9; konuşmacı notları, alt metinli figürler ve düzenlenebilir tablolar |
+| [`notebooks/final_results.ipynb`](notebooks/final_results.ipynb) | Çıktıları gömülü nihai sonuç notebook'u; mevcut `results/` dosyalarını okur, yeniden eğitim gerektirmez |
 
 Markdown kaynakları: `report/final_report.md`, `slides/proje_sunum.md`.
 Teslim dosyalarını yeniden üretmek için (Windows + Word/PowerPoint COM):
@@ -50,12 +52,13 @@ scripts/plot_adalora_rank.py      # AdaLoRA rank bütçesi grafiği
 scripts/generate_error_gallery.py # Yanlış sınıflandırılan görüntü galerisi
 scripts/build_report_pdf.py       # Markdown → DOCX → PDF rapor üretimi
 scripts/build_slides.py           # 10 slaytlık PPTX üretimi
-notebooks/                        # Colab notebook'ları
+notebooks/                        # Pipeline ve çıktıları gömülü nihai sonuç notebook'u
+notebooks/final_results.ipynb     # Nihai tablo, figür ve istatistikler (mevcut results/ dosyalarından)
 configs/                          # IA³ ve AdaLoRA hiperparametreleri
 docs/                             # ekip içi entegrasyon ve devir notları
 results/                          # JSON, figür, checkpoint (checkpoint'ler git dışı)
 report/final_report.md            # Gerçek koşu sonuçlarıyla nihai rapor
-report/final_report.pdf           # Teslim PDF raporu (13 sayfa)
+report/final_report.pdf           # Teslim PDF raporu (14 sayfa)
 slides/proje_sunum.md             # 10 dakikalık konuşma/slayt taslağı
 slides/proje_sunum.pptx           # Teslim sunumu (10 slayt, 16:9)
 ```
