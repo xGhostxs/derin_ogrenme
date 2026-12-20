@@ -60,12 +60,12 @@ WHOI-Plankton aynasından seçilen 12 fitoplankton sınıfında, ImageNet-22K ü
 | 1 — Kapak | 12 sınıflı fitoplankton sınıflandırmasında IA³ vs AdaLoRA | “Neden bu konu?” |
 | 2 — Motivasyon | Fitoplankton ekosistem/alg izleme için önemli; uzman incelemesini destekler | “Neden 12 sınıf?” |
 | 3 — Veri | 12.000 görüntü, dengeli stratified split, duplicate temizliği | “Veri sızıntısı var mı?” |
-| 4 — Protokol | Aynı split/seed; letterbox, ImageNet normalizasyonu, augmentasyon | “Neden ImageNet normalizasyonu?” |
-| 5 — EVA-02 | MIM + EVA-CLIP öğretmenli güçlü ViT-B/14 omurga | “MIM nedir?” |
-| 6 — IA³ | Çok küçük ölçek vektörleriyle %0,10 bütçe, 0,9257 | “IA³ tam olarak neyi ölçekliyor?” |
-| 7 — AdaLoRA | Dinamik rank bütçesi, %2,40 bütçe, 0,9457 | “Neden daha yüksek?” |
-| 8 — Sonuçlar | +2,01 pp; ama 23,7× parametre ve 1,78× süre | “Karşılaştırma adil mi?” |
-| 9 — XAI | Grad-CAM yerelleştirme ipucu; hata desenleri | “Grad-CAM nedensellik kanıtı mı?” |
+| 4 — Protokol | Online veri augmentasyonu (gradient augmentation değil), validation, batch/grad accumulation (32×1 vs 16×2) | “Gradient augmentation nedir?” |
+| 5 — EVA-02 | MIM + EVA-CLIP öğretmenli ViT-B/14 omurga; 257 token, 768 boyut, 12 blok; dondurulmuş gövde + adaptör + head | “768 boyut ne demek?” |
+| 6 — IA³ | FF girişe, dikkat çıkışa ölçek vektörleri; 79.872 adaptör + 9.228 head = 89.100 (%0,1038), 0,9257 | “IA³ tam olarak neyi ölçekliyor?” |
+| 7 — AdaLoRA | W=W₀+PΛQ; önem skoru + diklik düzenleyicisi; 1008→672 rank; %2,4027, 0,9457; katman bazlı rank logu yok | “Rank katman bazında nasıl değişti?” |
+| 8 — Sonuçlar | +2,01 pp; 23,7× parametre, 1,78× süre; paired bootstrap GA [0,0098; 0,0297]; McNemar p=0,000107; sınıf bazlı F1 | “Bootstrap neden?” |
+| 9 — Hata analizi | Konfüzyon matrisleri (132 vs 97 hata), en sık 7 karışma, en zayıf Leptocylindrus, iyileştirme önerileri | “En çok nerede karışıyor?” |
 | 10 — Kapanış | Küçük bütçe güçlü alternatif; sınırlılıklar ve gelecek iş | “En büyük sınırlılık ne?” |
 
 ---
@@ -110,8 +110,8 @@ Letterbox uzun kenarı 224'e ölçekleyip kısa kenarı siyah dolguyla tamamlıy
 **S12. Normalizasyon neden ImageNet?**  
 `src/data.py` ImageNet ortalama/standart sapması kullanıyor; timm'in EVA-02 model kartındaki varsayılanı CLIP normalizasyonu. Bu bir uyumsuzluk ve sınırlılık. İki yöntem de aynı ön işlemeyi kullandığı için iç karşılaştırma geçerli; mutlak performans optimal olmayabilir. Tamamlanmış koşuları yeniden eğitmedik; gelecek çalışmada CLIP normalizasyonuyla karşılaştırma öneriyoruz.
 
-**S13. Augmentasyon ne kullandınız?**  
-Eğitimde letterbox sonrası yatay/dikey çevirme (p=0,5), 180°'ye kadar döndürme, parlaklık/kontrast jitter (0,15). Validation/test yalnızca letterbox + normalizasyon. Augmentasyon split'ten sonra, yalnızca train'e uygulanıyor.
+**S13. Augmentasyon ne kullandınız? “Gradient augmentation” nedir?**  
+Ayrı bir “gradient augmentation” işlemi yok; kastedilen eğitim girdilerine **online veri augmentasyonu**: letterbox sonrası yatay/dikey çevirme (p=0,5), 180°'ye kadar döndürme, parlaklık/kontrast jitter (±0,15). Validation/test yalnızca letterbox + normalizasyon; augmentasyon split'ten sonra yalnızca train'e uygulanıyor. Gradyanlara ek bir müdahale (gradient noise/clip dışında) yapılmıyor.
 
 **S14. Neden 180° döndürme?**  
 Mikroskop altında planktonun doğal bir “yukarı” yönü yok; döndürme, konum değişmezliği kazandırıyor ve sınırlı veride çeşitlilik sağlıyor. Çevirme de benzer şekilde morfolojiyi bozmadan varyasyon üretiyor.
@@ -328,8 +328,8 @@ Hayır; tek ana karşılaştırma (IA³ vs AdaLoRA) yaptık. Çok sayıda model/
 **S82. Neden McNemar, neden t-test değil?**  
 Çıktılar aynı görüntüler üzerinde eşleştirilmiş ikili doğru/yanlış; McNemar bu paired binary tasarıma uygun. Sürekli macro-F1 farkı için normalite varsayımı yapmak istemediğimizden t-testi yerine bootstrap GA verdik.
 
-**S83. Neden bootstrap?**  
-Macro-F1 farkının örnekleme dağılımı için normalite varsayımı yapmak istemedik; test görüntülerini 1.000 kez yerine koyarak yeniden örnekledik, %2,5/%97,5 yüzdeliklerini aldık. Seed 42 ile tekrarlanabilir.
+**S83. Neden bootstrap? Referansı ne?**  
+Macro-F1 farkının örnekleme dağılımı için normallik varsayımı yapmak istemedik. Aynı 1.800 test görüntüsü üzerinde **eşleştirilmiş (paired)** yeniden örnekleme yaptık: görüntüleri 1.000 kez yerine koyarak yeniden örnekledik, her örnekte iki modelin macro-F1 farkını hesapladık, %2,5/%97,5 yüzdeliklerini aldık (seed 42). Sonuç %95 GA **[0,0098; 0,0297]**. Kaynaklar: Efron & Tibshirani (1993), *An Introduction to the Bootstrap*; Dietterich (1998), *Approximate Statistical Tests for Comparing Supervised Classification Learning Algorithms*; McNemar (1947) eşleştirilmiş ikili test için.
 
 **S84. Sınıf bazlı en zayıf nokta ne?**  
 Leptocylindrus: IA³ F1 **0,8100**, AdaLoRA **0,8702**. İnce filamentli morfoloji, Rhizosolenia/Cerataulina/Guinardia ile karışabiliyor. En sık karışmalar: IA³'te dino30→Thalassiosira 16, Leptocylindrus→Rhizosolenia 14; AdaLoRA'da dino30→Thalassiosira 15, Leptocylindrus→Cerataulina 10 (ortak Rhizosolenia 8).
@@ -417,7 +417,60 @@ PEFT'te parametre verimliliği ile kapasite arasındaki trade-off'u; istatistiks
 Çoklu seed/fold, tam WHOI arşivi, eşit parametre/epoch bütçeli deneyler, full fine-tuning ve LoRA baseline'ları, daha büyük EVA-02 varyantı, CLIP normalizasyonu ablasyonu ve dış veri doğrulaması.
 
 **S111. Sunum neden 10 dakika?**  
-Akış: motivasyon/veri (~2 dk), model/PEFT (~3 dk), sonuç/istatistik (~3 dk), XAI/sınırlılık (~2 dk). Her ekip üyesi kendi alanını anlatıyor; 9:30 anlatım + 0:30 pay.
+Akış: motivasyon/veri (~2 dk), model/PEFT (~3 dk), sonuç/istatistik (~3 dk), hata analizi/sınırlılık (~2 dk). Her ekip üyesi kendi alanını anlatıyor; 9:30 anlatım + 0:30 pay.
+
+### H. Sunum geri bildirimi sonrası ek sorular
+
+**S112. “Gradient augmentation” tam olarak nedir, ne zaman ve neden yapılıyor?**  
+Ayrı bir gradient augmentation işlemi yoktur; bu ifadeyle kastedilen **eğitim girdilerine online veri augmentasyonudur**. Zamanlama: her epoch'ta DataLoader eğitim örneklerini okurken, letterbox sonrası ve tensöre çevrilmeden önce; split işleminden sonra yalnızca train kümesine uygulanır. İşlemler yatay/dikey çevirme, 180° rotasyon, parlaklık/kontrast ±0,15. Amaç: sınırlı veride çeşitlilik ve konum/değişim değişmezliği. Validation ve test'e uygulanmaz; gradyanlara ayrıca müdahale etmez.
+
+**S113. Bootstrap neden tercih edildi, hangi kaynaklara dayanıyor?**  
+Aynı 1.800 görüntü üzerinde iki modelin tahminleri eşleştirilmiş (paired) olduğu için yeniden örneklemeyi görüntü bazında birlikte yapıyoruz; bu, iki model arasındaki korelasyonu korur. Normallik varsayımı yok; 1.000 örnek, seed 42, %95 GA [0,0098; 0,0297]. Kaynaklar: Efron & Tibshirani (1993), Dietterich (1998), McNemar (1947).
+
+**S114. 768 boyut ne anlama geliyor?**  
+Her token için 768 sayılık temsil vektörü (257 token × 768). Her blokta çok başlı dikkat 768'i 12 başa böler (12 × 64); SwiGLU MLP 768 → 2048 → 768 genişletip geri indirir; sınıflandırma head'i 768 → 12 çıktı üretir.
+
+**S115. Hangi adaptasyon kullanıldı?**  
+Ön eğitilmiş EVA-02 gövdesi donduruldu; yalnızca adaptörler (IA³ veya AdaLoRA) ve 12 sınıflı head (768×12 + 12 = 9.228 parametre) eğitildi. Hedef her blokta 7 lineer katman: `attn.q_proj`, `attn.k_proj`, `attn.v_proj`, `attn.proj`, `mlp.fc1_g`, `mlp.fc1_x`, `mlp.fc2`; 12 × 7 = 84 katman. `modules_to_save=["head"]`, `task_type=None`.
+
+**S116. IA³ diyagramı nasıl işliyor?**  
+IA³'te öğrenilebilir ölçek vektörü ara aktivasyona element-wise çarpılır: `h ← ℓ ⊙ h`. Feedforward katmanlarında (`mlp.fc1_g`, `mlp.fc1_x`, `mlp.fc2`) ölçek girişe uygulanır (şekiller 1×768, 1×768, 1×2048); dikkat projeksiyonlarında (`attn.q/k/v/proj`) ölçek çıkışa uygulanır (768×1). Blok başına 6.656, 12 blokta 79.872 adaptör + 9.228 head = 89.100 parametre.
+
+**S117. Slaytlardaki sayılar ne anlatıyor?**  
+IA³ 89.100 / 85.857.048 = %0,1038; AdaLoRA 2.111.484 / 87.879.516 = %2,4027. 23,7× = 2.111.484 / 89.100; 1,78× = 5.304,4 / 2.982,3 s. Test macro-F1 0,9257 vs 0,9457; fark +0,0201 (2,01 pp); GA [0,0098; 0,0297]; McNemar 15,013, p=0,000107. Peak VRAM 5,365 vs 3,108 GiB (mikro-batch 32 vs 16). Sınıf bazlı en zayıf Leptocylindrus 0,8100 → 0,8702; en güçlü Thalassionema 0,9900 → 0,9967. Toplam test hatası 132 → 97.
+
+**S118. AdaLoRA rankı katman ve epoch bazında nasıl değişiyor?**  
+Epoch bazında gerçek log: 1–3 → 1008; 4 → 883 (min 3); 5–10 → 1008; 11 → 687 (min 0); 12–16 → 1008; 17–20 → 672 (min 0, max 12). Epoch 4 ve 11 geçici maske durumlarıdır; 17'de hedef 672'ye oturur. **Katman bazlı rank dağılımı/geçmişi loglanmadı ve repoda yoktur**; bu yüzden katman bazlı değer gösterilmedi ve uydurulmadı. Görebildiğimiz min 0 (bazı katmanların ranki sıfırlanabiliyor) ve max 12'dir. Katman bazlı grafik için eğitimi modül bazlı rank kaydıyla yeniden çalıştırmak gerekir.
+
+**S119. AdaLoRA'nın matematiksel ifadesi nedir?**  
+`W = W₀ + ΔW`, `ΔW = P Λ Q`; `W₀` dondurulmuş ağırlık, `P` (d₁×r), `Λ = diag(λ)` (r×r), `Q` (r×d₂). PEFT uygulamasında `A`, `E` (λ), `B` üçlüsüne karşılık gelir. Önem skoru `s_i = |λ_i| · (‖∂L/∂P_i‖² + ‖∂L/∂Q_i‖²)` EMA ile yumuşatılır; diklik düzenleyicisi `R(P,Q) = ‖PᵀP − QᵀQ‖_F²` toplam kayba `γ·R` olarak eklenir. Düşük skorlu rank'ler budanır/maskelenir.
+
+**S120. Sınıf bazlı değerler ve konfüzyon matrisi karşılaştırması nasıl?**  
+Sınıf F1 (IA³ → AdaLoRA): Thalassionema 0,9900→0,9967; Thalassiosira 0,8954→0,9121; Cylindrotheca 0,9732→0,9867; Prorocentrum 0,9615→0,9770; Cerataulina 0,9200→0,9205; pennate 0,9290→0,9495; Leptocylindrus 0,8100→0,8702; Chaetoceros 0,9605→0,9642; dino30 0,8772→0,9003; Chaetoceros_didymus_flagellate 0,9833→0,9832; Guinardia_delicatula 0,9295→0,9515; Rhizosolenia 0,8784→0,9369. Konfüzyon matrisi (satır gerçek, sütun tahmin; her sınıf 150 test): IA³ 1.668 doğru / 132 hata, AdaLoRA 1.703 doğru / 97 hata. McNemar tablosu: ikisi doğru 1.647; IA³ doğru/AdaLoRA yanlış 21; IA³ yanlış/AdaLoRA doğru 56; ikisi de yanlış 76.
+
+**S121. Hata grafiği ne gösteriyor?**  
+En sık 7 karışma çifti (IA³ → AdaLoRA yanlış sayısı): dino30→Thalassiosira 16→15; Leptocylindrus→Rhizosolenia 14→8; Leptocylindrus→Cerataulina 8→10; Thalassiosira→dino30 9→7; Rhizosolenia→Leptocylindrus 10→5; Leptocylindrus→Guinardia_delicatula 7→7; dino30→Prorocentrum 9→3. Tek kötüleşen çift Leptocylindrus→Cerataulina'dır.
+
+**S122. Optimizasyon oranları ve hiperparametreler neler?**  
+AdamW; learning rate IA³ 1e-3, AdaLoRA 5e-4; weight decay 0,01; cosine annealing + %5 warmup; label smoothing 0,1; gradient clip 1,0; AMP açık. AdaLoRA ayrıca `lora_alpha=16`, `lora_dropout=0.05`, `deltaT=10`, `init_r=12`, `target_r=8`. LR taraması yapılmadı; farklı LR yöntem bazlı seçildi ve sınırlılık olarak raporlandı.
+
+**S123. Validation nasıl yapıldı?**  
+Validation 1.800 görüntü (12 × 150); augmentasyon yok, yalnızca letterbox + ImageNet normalizasyonu. Her epoch sonunda validation macro-F1 hesaplanır; en iyi checkpoint `best/` altına kaydedilir (IA³ epoch 13: 0,9288; AdaLoRA epoch 16: 0,9493). Test 1.800 görüntüde yalnızca son değerlendirmede bir kez kullanılır; test seti model seçimi için kullanılmadı.
+
+**S124. Batch size farkı ve gradient accumulation 1/2 neden?**  
+IA³ mikro-batch 32, birikim 1; AdaLoRA mikro-batch 16, birikim 2. AdaLoRA'da daha küçük mikro-batch T4 belleğinde kalmak içindir; gradyanlar 2 mini-batch boyunca biriktirilip tek optimizer adımı atılır. Böylece iki yöntemde etkin batch 32, adım/epoch 263 (8.400/32 = 262,5 → 263), planlanan toplam 5.260 adım olur. AMP overflow'da IA³'te 1, AdaLoRA'da 2 adım atlandı (`global_step` 4.470 vs 5.258).
+
+**S125. Performans iyileştirme önerileri neler?**  
+(1) Bütçeyi eşitle: IA³'yü 20 epoch'a tamamla, aynı epoch/adım ve LR taraması. (2) Normalizasyonu düzelt: EVA-02'nin beklediği CLIP mean/std ile yeniden eğit ve ImageNet ile karşılaştır. (3) Zor sınıflara odaklan: Leptocylindrus, Rhizosolenia, dino30 için daha fazla örnek/çözünürlük, hedefli augmentasyon ve sınıf bazlı hata analizi. (4) Genellemeyi test et: en az 3 seed, grup-bazlı split, dış veri doğrulaması; full fine-tuning ve sabit ranklı LoRA baseline'ları.
+
+**S126. Neden her metriği sunuyorsunuz?**  
+Accuracy genel doğru oranı verir; macro-F1 ana metrik olarak 12 sınıfın F1'ine eşit ağırlık verir ve zayıf sınıf hatalarını cezalandırır; balanced accuracy recall ortalamasıdır; Cohen's kappa şans düzeltmeli uyumu gösterir. Sınıf bazlı precision/recall/F1 hangi sınıfta sorun olduğunu; konfüzyon matrisi hataların hangi sınıflar arasında yoğunlaştığını; bootstrap GA ve McNemar farkın belirsizliğini/istatistiksel anlamlılığını; parametre/süre/VRAM ise maliyet tarafını raporlar. Her metrik farklı bir soruya cevap verir.
+
+**S127. Sınıf bazlı precision ve recall değerleri neler?**  
+En zayıf Leptocylindrus: IA³ P 0,8760, R 0,7533, F1 0,8100; AdaLoRA P 0,9185, R 0,8267, F1 0,8702. Rhizosolenia: IA³ P 0,8904, R 0,8667, F1 0,8784; AdaLoRA P 0,9338, R 0,9400, F1 0,9369. dino30: IA³ P 0,9259, R 0,8333, F1 0,8772; AdaLoRA P 0,9291, R 0,8733, F1 0,9003. Thalassiosira: IA³ P 0,8782, R 0,9133, F1 0,8954; AdaLoRA P 0,8917, R 0,9333, F1 0,9121. Tam tablolar `results/tables/classification_report_*.csv` ve `results/metrics/*_test.json` içinde.
+
+**S128. Katman bazlı rank neden yok, nasıl eklenir?**  
+Eğitim logunda `adalora_rank_history` yalnızca epoch bazlı toplam `rank_sum` ile `rank_min`/`rank_max` tutuyor; modül bazlı `rank_pattern` veya katman başına geçmiş kaydedilmedi, tam eğitim checkpoint'leri de repoda değil (yalnızca smoke/dryrun checkpoint'leri var). Eklemek için `scripts/train.py` içinde her maske güncellemesinde modül adı başına etkin rank kaydı eklenip eğitim yeniden çalıştırılmalı. Uydurma katman bazlı değer üretmedik.
 
 ---
 
@@ -458,6 +511,14 @@ Akış: motivasyon/veri (~2 dk), model/PEFT (~3 dk), sonuç/istatistik (~3 dk), 
 | Neden weighted F1 = macro-F1? | Test seti dengeli |
 | Neden 5,365 / 3,108 GiB? | T4 peak VRAM; batch 32 vs 16 |
 | Neden 2.982,3 / 5.304,4 s? | Gerçek T4 koşu süreleri |
+| 768 ne demek? | Her token için 768 sayılık vektör; dikkat 12×64; SwiGLU 768→2048→768 |
+| Neden 257 token? | 224/14 = 16 → 16×16 = 256 patch + 1 [CLS] |
+| Neden 84 modül? | 12 blok × 7 lineer katman (4 dikkat + 3 MLP) |
+| Rank epoch 4 / 11? | 883 (min 3) / 687 (min 0) geçici maske durumları |
+| Rank epoch 17–20? | 672 (min 0, max 12) hedef bütçe |
+| Kalan hata? | IA³ 132, AdaLoRA 97 (1.800 testte) |
+| Tek kötüleşen çift? | Leptocylindrus→Cerataulina 8→10 |
+| Sınıf bazlı en zayıf? | Leptocylindrus F1 0,8100 → 0,8702 |
 
 ---
 
@@ -508,6 +569,12 @@ McNemar, aynı test görüntüleri üzerinde iki modelin eşleştirilmiş hatala
 **T15. “Bu bir mühendislik projesi mi, araştırma mı?”**  
 İkisi de: araştırma sorusu (IA³ vs AdaLoRA, EVA-02, fitoplankton) + tekrar üretilebilir mühendislik hattı (veri hazırlama, eğitim, değerlendirme, XAI, rapor/notebook). Yeni mimari değil; uygulama ve karşılaştırma katkısı.
 
+**T16. “Gradient augmentation kullandınız mı?”**  
+“Gradient augmentation” diye ayrı bir işlem yok; eğitim girdilerine online veri augmentasyonu (flip, 180° rotasyon, parlaklık/kontrast ±0,15) uyguladık. Bunu gradient'lere müdahale sanmayın; gradyan tarafında yalnızca gradient clipping 1,0 ve AMP GradScaler var.
+
+**T17. “Katman bazında rank grafiğini gösterebilir misiniz?”**  
+Bu koşular için gösteremeyiz; eğitim logu yalnızca epoch bazlı toplam rank ve min–max kaydetmiş. Katman bazlı geçmiş repoda yok, uydurmuyoruz. Gerçek epoch değerleri ve min/max slaytta mevcut; katman bazlı kayıt gelecek çalışmada eklenecek.
+
 ---
 
 ## 6. Tahtada anlatılacak üç şema
@@ -528,19 +595,18 @@ Anlatım: “IA³ ağırlıkları değiştirmiyor; ara aktivasyonu öğrenilebil
 
 ```text
 Rank toplamı
-1008 ┤●──●──●
-     │        ╲
- 900 ┤         ╲  (kübik bütçe)
-     │          ╲
- 800 ┤           ╲
-     │            ╲
- 672 ┤             ●──●──●──●  (son %20: maske her adım)
-     └────────────────────────► adım
-     0   526      4208      5260
-         tinit   total−tfinal
+1008 ┤●──●──●        ●──●──●        ●──●──●
+     │        ╲               ╲
+ 883 ┤         ● (epoch 4, min 3)
+     │
+ 687 ┤                          ● (epoch 11, min 0)
+     │
+ 672 ┤                                      ●──●──●──●  (epoch 17–20; min 0, max 12)
+     └────────────────────────────────────────────────► epoch
+     1  2  3  4  5 ... 10  11  12 ... 16  17  18  19  20
 ```
 
-Anlatım: “1008 başlangıç, 672 hedef. Bütçe kübik olarak iniyor; ilk %10 bütçe ısınması, son %20 final fine-tuning. Arada maske her 10 adımda, son fazda her adımda uygulanıyor. Epoch 4/11'deki zıplamalar mask güncelleme ara durumları.”
+Anlatım: “Başlangıç toplamı 1008 (84×12), hedef 672 (84×8). Grafikteki 4. ve 11. epoch düşüşleri geçici maske durumları; son ince ayar fazı 4.208. adımda (epoch 17 başı) başlayınca rank 672'de oturuyor. Epoch bazında min 0, max 12; yani bazı katmanların ranki sıfırlanabiliyor. Katman bazlı geçmiş loglanmadığı için katman bazlı grafik yok.”
 
 ### 6.3 McNemar tablosu
 
@@ -565,10 +631,13 @@ Anlatım: “Discordant çiftler 21 ve 56. AdaLoRA, IA³'ün yanlış yaptığı
 - AdaLoRA rank: 1008→672; tinit 526, tfinal 1.052; epoch 17; mask updates.
 - Fark: +0,0201 (2,01 pp); GA [0,0098; 0,0297]; McNemar 15,013; p=0,000107.
 - En zayıf: Leptocylindrus 0,8100/0,8702; dino30→Thalassiosira 16/15; Leptocylindrus→Rhizosolenia 14/8.
-- Sınırlılık: tek seed/split, küçük mirror, lisans, grup metadata yok, eşit olmayan bütçe, ImageNet vs CLIP norm, dış doğrulama yok.
-- Gelecek: IA³ 20 epoch; eşit parametre bütçesi; çoklu seed; tam WHOI/group split; dış doğrulama; CLIP norm; full FT/LoRA baseline.
-- Doğru dil: “Bu koşullarda AdaLoRA daha yüksek skor aldı”; “SOTA” deme; “nedensel üstünlük” deme; “test setiyle tuning” deme.
-- Grad-CAM: yerelleştirme ipucu, nedensellik değil.
+- Epoch rank: 1–3 1008; 4 883 (min 3); 5–10 1008; 11 687 (min 0); 12–16 1008; 17–20 672 (min 0, max 12). Katman bazlı log yok.
+- Sınıf F1: en güçlü Thalassionema 0,9900/0,9967; en zayıf Leptocylindrus 0,8100/0,8702; hata 132/97.
+- Sınırlılık: tek seed/split, küçük mirror, lisans, grup metadata yok, eşit olmayan bütçe, ImageNet vs CLIP norm, dış doğrulama yok, katman bazlı rank logu yok.
+- Gelecek: IA³ 20 epoch; eşit parametre bütçesi; çoklu seed; tam WHOI/group split; dış doğrulama; CLIP norm; full FT/LoRA baseline; modül bazlı rank logu.
+- Doğru dil: “Bu koşullarda AdaLoRA daha yüksek skor aldı”; “SOTA” deme; “nedensel üstünlük” deme; “test setiyle tuning” deme; “gradient augmentation” deme, “online veri augmentasyonu” de.
+- Bootstrap: paired resampling, 1.000 örnek, seed 42, GA [0,0098; 0,0297]; kaynak Efron & Tibshirani (1993), Dietterich (1998); McNemar (1947).
+- Grad-CAM: rapor/ek görsellerde; yerelleştirme ipucu, nedensellik değil.
 - Ekip: Eyüp Cankat Sümer (model/PEFT), Salih Emre Kesici (veri/eğitim), Buse Gündüz (değerlendirme/XAI/istatistik), Yusuf Karaman (dokümantasyon/sunum/teslim).
 
 ---
@@ -587,6 +656,10 @@ Anlatım: “Discordant çiftler 21 ve 56. AdaLoRA, IA³'ün yanlış yaptığı
 | “20/20 erken durma yok.” | “AdaLoRA 20/20 tamamladı; logdaki flag patience'ın son epoch'ta dolmasından.” |
 | “Tüm WHOI verisini kullandık.” | “12 sınıflı, 12.000 görüntülük dengeli alt kümeyi kullandık.” |
 | “Model biyolojik olarak doğru özellikleri öğrendi.” | “Modelin duyarlı bölgelerini görselleştirdik; biyolojik doğrulama uzman işi.” |
+| “Gradient augmentation uyguladık.” | “Eğitim girdilerine online veri augmentasyonu uyguladık; ayrı bir gradient augmentation işlemi yok.” |
+| “Katman bazında rank dağılımını gösterdik.” | “Epoch bazlı toplam ve min–max gerçek; katman bazlı geçmiş loglanmadı.” |
+| “768 boyut 768 katman demek.” | “Her token için 768 sayılık temsil vektörü; 12 blok var.” |
+| “Bootstrap normal dağılım varsayar.” | “Paired bootstrap normallik varsayımı yapmaz; ampirik yeniden örnekleme kullanır.” |
 
 ---
 
@@ -614,6 +687,11 @@ Anlatım: “Discordant çiftler 21 ve 56. AdaLoRA, IA³'ün yanlış yaptığı
 | GMACs | Milyar çarpma-toplama işlemi |
 | VRAM | GPU belleği |
 | Early stopping | Validation iyileşmesi durunca eğitimi kesme |
+| Gradient accumulation | Küçük mikro-batch gradyanlarını biriktirip tek optimizer adımı atma |
+| Paired bootstrap | Aynı örnekler üzerinde eşleştirilmiş yerine koymalı yeniden örnekleme |
+| Online veri augmentasyonu | Eğitim sırasında her örneğe dinamik uygulanan görüntü dönüşümleri (flip, rotasyon, parlaklık/kontrast) |
+| Diklik düzenleyicisi | AdaLoRA'da PᵀP ve QᵀQ'yu birbirine yaklaştıran ‖PᵀP−QᵀQ‖_F² terimi |
+| Önem skoru | AdaLoRA'da rank'lerin budanması için |λ|·(gradyan normları) ile hesaplanan skor |
 
 ---
 
@@ -625,6 +703,9 @@ Anlatım: “Discordant çiftler 21 ve 56. AdaLoRA, IA³'ün yanlış yaptığı
 - EVA-CLIP: Sun et al., arXiv:2303.15389.
 - IA³: Liu et al., NeurIPS 2022, arXiv:2205.05638.
 - AdaLoRA: Zhang et al., ICLR 2023, arXiv:2303.10512.
+- Bootstrap: Efron, B. & Tibshirani, R. J. (1993). *An Introduction to the Bootstrap*. Chapman & Hall/CRC.
+- İstatistiksel testler: Dietterich, T. G. (1998). *Approximate Statistical Tests for Comparing Supervised Classification Learning Algorithms*. Neural Computation, 10(7), 1895–1923.
+- McNemar, Q. (1947). *Note on the sampling error of the difference between correlated proportions or percentages*. Psychometrika, 12(2), 153–157.
 - timm model kartı: `https://huggingface.co/timm/eva02_base_patch14_224.mim_in22k`.
 - Proje kodu: `src/models.py`, `src/data.py`, `src/evaluate.py`, `scripts/train.py`, `scripts/evaluate.py`.
 - Rapor: `report/final_report.pdf`; sunum: `slides/proje_sunum.pptx`; notebook: `notebooks/final_results.ipynb`.

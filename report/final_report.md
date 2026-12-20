@@ -388,6 +388,13 @@ ImageNet normalizasyonunu karşılaştırmaktır.
   Parameter-Efficient Fine-Tuning*. ICLR 2023. arXiv:2303.10512
 - timm model kartı:
   https://huggingface.co/timm/eva02_base_patch14_224.mim_in22k
+- Efron, B. ve Tibshirani, R. J. (1993). *An Introduction to the
+  Bootstrap*. Chapman & Hall/CRC.
+- Dietterich, T. G. (1998). *Approximate Statistical Tests for Comparing
+  Supervised Classification Learning Algorithms*. Neural Computation,
+  10(7), 1895–1923.
+- McNemar, Q. (1947). *Note on the sampling error of the difference between
+  correlated proportions or percentages*. Psychometrika, 12(2), 153–157.
 - Adaptör ve model uygulama ayrıntıları için proje kodu: `src/models.py`,
   `configs/ia3.yaml`, `configs/adalora.yaml`.
 
