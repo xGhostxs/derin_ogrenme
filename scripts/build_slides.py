@@ -932,18 +932,18 @@ def slide_03_data(prs: Presentation) -> None:
 def slide_04_pipeline(prs: Presentation) -> None:
     slide = prs.slides.add_slide(prs.slide_layouts[6])
     set_bg(slide, BG)
-    add_header(slide, "VERİ HATTI · EĞİTİM PROTOKOLÜ", "Veri hattı ve eğitim protokolü")
+    add_header(slide, "VERİ HATTI · EĞİTİM PROTOKOLÜ", "Veri hattı, validation ve eğitim protokolü")
 
     steps = [
         ("Gri görüntü", "tek kanal", "5C6F76"),
         ("3 kanal", "RGB kopya", "2F6F7A"),
-        ("Letterbox", "224×224 · en-boy korunur", "1C7C7C"),
-        ("ImageNet norm.", "+ augmentasyon", "0F4C5C"),
+        ("Letterbox", "224×224 · oran korunur", "1C7C7C"),
+        ("ImageNet norm.", "+ online augmentasyon", "0F4C5C"),
     ]
     chev_w = 3.12
-    chev_h = 1.16
+    chev_h = 0.94
     step_x = 2.95
-    top = 1.50
+    top = 1.48
     for idx, (title, sub, fill) in enumerate(steps):
         x = MARGIN + idx * step_x
         shape = add_shape(
@@ -962,8 +962,8 @@ def slide_04_pipeline(prs: Presentation) -> None:
         tf.word_wrap = True
         tf.margin_left = Inches(0.42 if idx else 0.26)
         tf.margin_right = Inches(0.24)
-        tf.margin_top = Inches(0.04)
-        tf.margin_bottom = Inches(0.04)
+        tf.margin_top = Inches(0.03)
+        tf.margin_bottom = Inches(0.03)
         tf.vertical_anchor = MSO_ANCHOR.MIDDLE
         p = tf.paragraphs[0]
         p.alignment = PP_ALIGN.CENTER
@@ -971,7 +971,7 @@ def slide_04_pipeline(prs: Presentation) -> None:
         r = p.add_run()
         r.text = title
         r.font.name = BODY
-        r.font.size = Pt(13)
+        r.font.size = Pt(12.5)
         r.font.bold = True
         r.font.color.rgb = rgb(WHITE)
         p2 = tf.add_paragraph()
@@ -980,46 +980,54 @@ def slide_04_pipeline(prs: Presentation) -> None:
         r2 = p2.add_run()
         r2.text = sub
         r2.font.name = BODY
-        r2.font.size = Pt(10)
+        r2.font.size = Pt(9.5)
         r2.font.bold = False
         r2.font.color.rgb = rgb("E2F0EE")
 
-    left_w = 5.86
-    card_y = 2.95
-    card_h = 3.95
+    # Left card: protocol, validation and augmentation explanation
+    left_w = 6.55
+    card_y = 2.60
+    card_h = 4.28
     card(slide, MARGIN, card_y, left_w, card_h)
     add_text(
         slide,
         MARGIN + 0.22,
-        card_y + 0.14,
+        card_y + 0.12,
         left_w - 0.44,
-        0.32,
-        "Eğitim protokolü",
-        size=15,
+        0.30,
+        "Eğitim protokolü, validation ve augmentasyon",
+        size=14.5,
         color=NAVY,
         font=HEAD,
         bold=True,
     )
     protocol = [
         (
-            "Aynı split ve seed (42)",
-            "IA³ ve AdaLoRA için AdamW, cosine + %5 warmup, label smoothing 0.1.",
+            "Online veri augmentasyonu (gradient augmentation değil): ",
+            "Ayrı bir “gradient augmentation” işlemi yok. Kastedilen, eğitim girdilerine online veri "
+            "augmentasyonu: letterbox sonrası yatay/dikey flip, 180° rotasyon, parlaklık/kontrast ±0,15. "
+            "Validation ve test’e uygulanmaz.",
         ),
         (
-            "Augmentasyon",
-            "Letterbox sonrası flip, 180° rotasyon, hafif parlaklık/kontrast; validation/test yalnızca letterbox + normalizasyon.",
+            "Validation: ",
+            "1.800 görüntü (150/sınıf); yalnızca letterbox + ImageNet normalizasyonu. En iyi checkpoint "
+            "validation macro-F1 ile seçilir (IA³ epoch 13: 0,9288; AdaLoRA epoch 16: 0,9493); test 1.800 "
+            "görüntüde yalnızca son değerlendirme.",
         ),
         (
-            "Denge ve checkpoint",
-            "Sınıflar dengeli → sampler yok, epoch örnekleri shuffle=True; checkpoint validation macro-F1 ile seçilir, test yalnızca son değerlendirme.",
+            "Optimizasyon: ",
+            "AdamW; öğrenme oranı IA³ 1e-3, AdaLoRA 5e-4; weight decay 0,01; cosine + %5 warmup; "
+            "label smoothing 0,1; gradient clip 1,0; AMP açık. LR farkı yöntem bazlı seçildi, "
+            "tarama yapılmadı → sınırlılık.",
         ),
         (
-            "AMP overflow",
-            "Scheduler/allocator ilerletilmez; IA³'te 1, AdaLoRA'da 2 optimizer adımı atlandı.",
+            "Denge ve AMP: ",
+            "Sınıflar dengeli (700/150/150) → sampler yok, shuffle=True. AMP overflow’da scheduler/"
+            "allocator ilerletilmez; IA³’te 1, AdaLoRA’da 2 optimizer adımı atlandı.",
         ),
     ]
-    y = card_y + 0.58
-    heights = [0.68, 0.98, 1.08, 0.62]
+    y = card_y + 0.52
+    heights = [0.98, 0.90, 0.90, 0.74]
     for (lead, text), h in zip(protocol, heights):
         add_rich(
             slide,
@@ -1030,70 +1038,96 @@ def slide_04_pipeline(prs: Presentation) -> None:
             [
                 [
                     ("▸ ", {"color": TEAL, "bold": True}),
-                    (lead + ": ", {"bold": True, "color": DEEP}),
+                    (lead, {"bold": True, "color": DEEP}),
                     (text, {"color": INK}),
                 ]
             ],
-            size=11.5,
+            size=10.9,
             line_spacing=1.02,
         )
         y += h
 
-    right_x = 6.72
+    # Right card: batch size and gradient accumulation
+    right_x = MARGIN + left_w + 0.18
     right_w = SLIDE_W - MARGIN - right_x
+    right_card_y = 2.60
+    right_card_h = 3.24
+    card(slide, right_x, right_card_y, right_w, right_card_h)
     add_text(
         slide,
-        right_x,
-        card_y,
-        right_w,
-        0.30,
-        "Eğitim ayarları — aynı split, seed 42",
-        size=12,
+        right_x + 0.18,
+        right_card_y + 0.11,
+        right_w - 0.36,
+        0.28,
+        "Batch size ve gradient accumulation",
+        size=13.2,
         color=DEEP,
         bold=True,
     )
     rows = [
         ["Ayar", "IA³", "AdaLoRA"],
-        ["Batch size", "32", "16"],
-        ["Gradient accumulation", "1", "2"],
+        ["Mikro-batch", "32", "16"],
+        ["Grad. accumulation", "1", "2"],
+        ["Etkin batch", "32", "32"],
         ["Optimizer adımı / epoch", "263", "263"],
-        ["Toplam planlanan adım", "5.260", "5.260"],
-        ["Early stopping patience", "4", "4"],
+        ["Atlanan AMP adımı", "1", "2"],
     ]
+    table_y = right_card_y + 0.46
     add_styled_table(
         slide,
-        right_x,
-        card_y + 0.38,
-        [2.78, 1.58, 1.58],
-        [0.48, 0.50, 0.50, 0.50, 0.50, 0.50],
+        right_x + 0.16,
+        table_y,
+        [2.12, 1.52, 1.52],
+        [0.35, 0.34, 0.34, 0.34, 0.34, 0.34],
         rows,
         header_fill=DEEP,
-        header_size=11.5,
-        body_size=11.5,
+        header_size=10.2,
+        body_size=10.2,
         aligns=[PP_ALIGN.LEFT, PP_ALIGN.CENTER, PP_ALIGN.CENTER],
         cell_colors={(1, 2): CORAL_DARK, (2, 2): CORAL_DARK},
-        name="Eğitim ayarları tablosu",
+        name="Batch ve gradient accumulation tablosu",
     )
-    note_y = card_y + 0.38 + sum([0.48, 0.50, 0.50, 0.50, 0.50, 0.50]) + 0.14
-    card(slide, right_x, note_y, right_w, 0.88, fill=SOFT_TEAL, line="C7DEDB")
     add_rich(
         slide,
         right_x + 0.18,
-        note_y + 0.10,
+        table_y + 2.10,
         right_w - 0.36,
-        0.68,
+        0.60,
         [
             [
-                ("263 adım/epoch × 20 epoch = 5.260 adım. ", {"bold": True, "color": DEEP}),
+                ("16 × 2 nasıl çalışır? ", {"bold": True, "color": DEEP}),
                 (
-                    "Gerçek koşuda IA³'te 1, AdaLoRA'da 2 overflow adımı atlandı; "
-                    "atlanan adımlar loglarda ayrıca kaydedildi.",
+                    "Her mini-batch 16; gradyanlar 2 adım biriktirilip tek optimizer adımı atılır. "
+                    "Etkin batch 32 iki yöntemde de aynı → 8.400 / 32 = 262,5 → 263 adım/epoch.",
                     {"color": INK},
                 ),
             ]
         ],
-        size=11,
+        size=9.8,
         line_spacing=1.0,
+    )
+
+    callout_y = 5.94
+    card(slide, right_x, callout_y, right_w, 0.94, fill=SOFT_TEAL, line="C7DEDB")
+    add_rich(
+        slide,
+        right_x + 0.18,
+        callout_y + 0.09,
+        right_w - 0.36,
+        0.76,
+        [
+            [
+                ("Neden farklı? ", {"bold": True, "color": DEEP}),
+                (
+                    "AdaLoRA’da daha küçük mikro-batch (16) T4 belleğinde kalmak içindir; "
+                    "birikim sayesinde etkin batch ve optimizer adımı IA³ ile aynıdır. "
+                    "Gerçekleşen adım: IA³ 4.470, AdaLoRA 5.258.",
+                    {"color": INK},
+                ),
+            ]
+        ],
+        size=9.8,
+        line_spacing=1.01,
         anchor=MSO_ANCHOR.MIDDLE,
     )
     add_footer(slide, 4)
@@ -1103,11 +1137,12 @@ def slide_04_pipeline(prs: Presentation) -> None:
         "1:15",
         [
             "Ön işleme: gri görüntü → 3 kanala çoğaltma → en-boy oranı korunarak letterbox 224×224 → ImageNet ortalama/standart sapmasıyla normalizasyon.",
-            "Eğitimde letterbox sonrası yatay/dikey çevirme, 180° döndürme ve hafif parlaklık/kontrast değişimi; validation/test yalnızca letterbox + normalizasyon.",
-            "Aynı split ve seed 42; AdamW, cosine decay + %5 warmup, label smoothing 0.1. Sınıflar dengeli olduğu için sampler yok, epoch örnekleri shuffle=True.",
-            "Checkpoint validation macro-F1 ile seçilir; test yalnızca son değerlendirmede kullanılır.",
-            "IA³: batch 32, grad accum 1; AdaLoRA: batch 16, grad accum 2. İkisinde de 263 optimizer adımı/epoch, planlanan 5.260 adım. AMP overflow'da scheduler/allocator ilerletilmez; IA³'te 1, AdaLoRA'da 2 adım atlandı.",
-            "Normalizasyon notu: src/data.py ImageNet ortalama/standart sapması kullanıyor; timm'in EVA-02 varsayılanı CLIP normalizasyonudur. Bu fark raporun sınırlılıklar bölümünde açıkça belirtilir; tamamlanmış koşular yeniden eğitilmedi.",
+            "“Gradient augmentation” ayrı bir işlem değil: kastedilen eğitim girdilerine online veri augmentasyonu. Eğitimde letterbox sonrası yatay/dikey çevirme, 180° döndürme ve hafif parlaklık/kontrast (±0,15); validation/test yalnızca letterbox + normalizasyon.",
+            "Validation: 1.800 görüntü, sınıf başına 150; augmentasyon yok, yalnızca letterbox + ImageNet normalizasyonu. Checkpoint validation macro-F1 ile seçilir (IA³ epoch 13: 0,9288; AdaLoRA epoch 16: 0,9493); test 1.800 görüntüde yalnızca son değerlendirmede kullanılır.",
+            "Optimizasyon: AdamW, öğrenme oranı IA³ 1e-3 / AdaLoRA 5e-4, weight decay 0,01, cosine decay + %5 warmup, label smoothing 0,1, gradient clip 1,0, AMP açık. LR farkı yöntem bazlı seçildi; LR taraması yapılmadı, bu bir sınırlılık.",
+            "Batch/grad accumulation: IA³ 32 × 1; AdaLoRA 16 × 2. 16 × 2’de her mini-batch 16, gradyanlar 2 adım biriktirilir ve tek optimizer adımı atılır; etkin batch 32, 263 adım/epoch, planlanan 5.260 adım. Amaç AdaLoRA’da T4 belleğinde kalmaktır.",
+            "Sınıflar dengeli olduğu için sampler yok, epoch örnekleri shuffle=True. AMP overflow’da scheduler/allocator ilerletilmez; IA³’te 1, AdaLoRA’da 2 optimizer adımı atlandı (global_step 4.470 vs 5.258).",
+            "Normalizasyon notu: src/data.py ImageNet ortalama/standart sapması kullanıyor; timm’in EVA-02 varsayılanı CLIP normalizasyonudur. Bu fark raporun sınırlılıklar bölümünde açıkça belirtilir; tamamlanmış koşular yeniden eğitilmedi.",
         ],
     )
 
@@ -1115,268 +1150,162 @@ def slide_04_pipeline(prs: Presentation) -> None:
 def slide_05_architecture(prs: Presentation) -> None:
     slide = prs.slides.add_slide(prs.slide_layouts[6])
     set_bg(slide, BG)
-    add_header(slide, "MODEL · EVA-02-BASE (ViT-B/14)", "EVA-02: MIM ön eğitimli güçlü omurga")
+    add_header(slide, "MODEL · EVA-02-BASE (ViT-B/14)", "EVA-02: MIM ön eğitimli omurga ve PEFT uyarlaması")
 
-    # Input block
-    card(
+    fig_x = MARGIN
+    fig_y = 1.48
+    fig_w = 7.90
+    fig_h = 5.42
+    card(slide, fig_x, fig_y, fig_w, fig_h)
+    add_picture_box(
         slide,
-        MARGIN,
-        1.72,
-        2.48,
-        1.95,
-        fill=SOFT_TEAL,
-        line="BBDAD5",
-    )
-    add_text(
-        slide,
-        MARGIN + 0.18,
-        1.88,
-        2.12,
-        0.34,
-        "Görüntü",
-        size=17,
-        color=DEEP,
-        font=HEAD,
-        bold=True,
-    )
-    add_text(
-        slide,
-        MARGIN + 0.18,
-        2.32,
-        2.12,
-        1.25,
-        "Mikroskop görüntüsü\ngri → 3 kanal\nletterbox 224×224\n14×14 patch → 256 token + cls",
-        size=11.5,
-        color=INK,
-        line_spacing=1.10,
+        "architecture_eva02.png",
+        fig_x + 0.10,
+        fig_y + 0.06,
+        fig_w - 0.20,
+        fig_h - 0.12,
+        "EVA-02-Base mimari akışı: 224×224 görüntü, 14×14 patch, 256+1 token, 768 boyut, 12 transformer bloğu (çok başlı dikkat ve SwiGLU MLP), fc_norm + ortalama havuzlama ve 12 sınıflı head",
+        pad=0.0,
+        name="EVA-02 mimari diyagramı",
     )
 
-    # Arrow 1
-    add_shape(
-        slide,
-        MSO_SHAPE.RIGHT_ARROW,
-        3.28,
-        2.42,
-        0.62,
-        0.54,
-        fill=TEAL,
-        line=None,
-    )
-
-    # Backbone block
-    middle_x = 4.04
-    middle_w = 5.28
-    card(
-        slide,
-        middle_x,
-        1.48,
-        middle_w,
-        2.42,
-        fill=DEEP,
-        line=DEEP,
-    )
-    add_text(
-        slide,
-        middle_x + 0.28,
-        1.64,
-        middle_w - 0.56,
-        0.24,
-        "OMURGA · DONDURULMUŞ",
-        size=10,
-        color=MINT,
-        bold=True,
-    )
-    add_text(
-        slide,
-        middle_x + 0.28,
-        1.88,
-        middle_w - 0.56,
-        0.50,
-        "EVA-02-Base",
-        size=26,
-        color=WHITE,
-        font=HEAD,
-        bold=True,
-    )
-    add_text(
-        slide,
-        middle_x + 0.28,
-        2.42,
-        middle_w - 0.56,
-        0.30,
-        "ViT-B/14 · 12 blok · 768 boyut · 12 head (64)",
-        size=13.5,
-        color="D9EDEA",
-    )
-    add_text(
-        slide,
-        middle_x + 0.28,
-        2.74,
-        middle_w - 0.56,
-        0.30,
-        "SwiGLU 768→2048→768 · MLP içi LayerNorm(2048)",
-        size=11.5,
-        color="D9EDEA",
-    )
-    add_text(
-        slide,
-        middle_x + 0.28,
-        3.02,
-        middle_w - 0.56,
-        0.30,
-        "RoPE + öğrenilebilir mutlak konum · fc_norm + ortalama havuzlama",
-        size=11,
-        color="D9EDEA",
-    )
-    add_text(
-        slide,
-        middle_x + 0.28,
-        3.40,
-        middle_w - 0.56,
-        0.26,
-        "eva02_base_patch14_224.mim_in22k",
-        size=11,
-        color=MINT,
-        font="Consolas",
-    )
-
-    # Arrow 2
-    add_shape(
-        slide,
-        MSO_SHAPE.RIGHT_ARROW,
-        9.48,
-        2.42,
-        0.62,
-        0.54,
-        fill=CORAL,
-        line=None,
-    )
-
-    # Head block
-    head_x = 10.26
-    head_w = SLIDE_W - MARGIN - head_x
-    card(
-        slide,
-        head_x,
-        1.72,
-        head_w,
-        1.95,
-        fill=SOFT_CORAL,
-        line="F0BFAF",
-    )
-    add_text(
-        slide,
-        head_x + 0.18,
-        1.88,
-        head_w - 0.36,
-        0.34,
-        "12 sınıflı head",
-        size=16.5,
-        color=CORAL_DARK,
-        font=HEAD,
-        bold=True,
-        line_spacing=0.95,
-    )
-    add_text(
-        slide,
-        head_x + 0.18,
-        2.32,
-        head_w - 0.36,
-        1.25,
-        "768 → 12 çıkış\n9.228 parametre\nEğitimde açık\nGövde dondurulmuş",
-        size=11.5,
-        color=INK,
-        line_spacing=1.10,
-    )
-
-    # Pretraining and architecture detail cards
-    cards_y = 3.98
-    cards_h = 1.85
-    left_w = 5.90
-    right_x = MARGIN + left_w + 0.18
+    right_x = fig_x + fig_w + 0.18
     right_w = SLIDE_W - MARGIN - right_x
 
-    card(slide, MARGIN, cards_y, left_w, cards_h)
+    # Card A: adaptation
+    card_a_y = 1.48
+    card_a_h = 1.48
+    card(slide, right_x, card_a_y, right_w, card_a_h, fill=SOFT_TEAL, line="C7DEDB")
     add_text(
         slide,
-        MARGIN + 0.20,
-        cards_y + 0.12,
-        left_w - 0.40,
-        0.28,
-        "Ön eğitim · MIM (ImageNet-22K)",
-        size=13.5,
-        color=DEEP,
+        right_x + 0.18,
+        card_a_y + 0.11,
+        right_w - 0.36,
+        0.26,
+        "Hangi adaptasyon kullanıldı?",
+        size=13.0,
+        color=NAVY,
         bold=True,
     )
-    pretraining_lines = [
-        "Öz-denetimli masked image modeling; etiket kullanılmaz.",
-        "EVA-CLIP öğretmeni hedef görsel özellikleri üretir.",
-        "Maskelenen bölgelerin dil hizalı özellikleri yeniden kurulur.",
-        "Kayıp: negatif kosinüs benzerliği (öğrenci ↔ öğretmen).",
-    ]
     add_rich(
         slide,
-        MARGIN + 0.20,
-        cards_y + 0.46,
-        left_w - 0.38,
-        cards_h - 0.56,
-        [[("• ", {"color": TEAL, "bold": True}), (line, {"color": INK})] for line in pretraining_lines],
-        size=11,
-        line_spacing=1.0,
-        space_after=4,
-    )
-
-    card(slide, right_x, cards_y, right_w, cards_h)
-    add_text(
-        slide,
-        right_x + 0.20,
-        cards_y + 0.12,
-        right_w - 0.40,
-        0.28,
-        "Mimari özet ve timm model kartı",
-        size=13.5,
-        color=DEEP,
-        bold=True,
-    )
-    architecture_lines = [
-        "ViT-B/14 · 224×224 · 14×14 patch · 12 blok · 768 boyut",
-        "12 dikkat başlığı (64) · SwiGLU 768→2048→768 · MLP içi LN",
-        "RoPE + öğrenilebilir mutlak konum gömme · ortalama havuzlama",
-        "85,8M parametre · 23,2 GMACs (224×224 giriş)",
-    ]
-    add_rich(
-        slide,
-        right_x + 0.20,
-        cards_y + 0.46,
-        right_w - 0.38,
-        cards_h - 0.56,
-        [[("• ", {"color": CORAL, "bold": True}), (line, {"color": INK})] for line in architecture_lines],
-        size=11,
-        line_spacing=1.0,
-        space_after=4,
-    )
-
-    callout_y = 5.98
-    card(slide, MARGIN, callout_y, CONTENT_W, 0.80, fill=SOFT_CORAL, line="F3C4B5")
-    add_rich(
-        slide,
-        MARGIN + 0.22,
-        callout_y + 0.10,
-        CONTENT_W - 0.44,
-        0.60,
+        right_x + 0.18,
+        card_a_y + 0.42,
+        right_w - 0.36,
+        card_a_h - 0.50,
         [
             [
-                ("Dondurulmuş gövde + eğitilebilir 12 sınıflı head: ", {"bold": True, "color": CORAL_DARK}),
+                ("• ", {"color": TEAL, "bold": True}),
                 (
-                    "PEFT fabrikası src/models.py. G1 smoke testi altyapı doğrulamasıdır; "
-                    "gerçek sınıflandırma performansı göstergesi değildir.",
+                    "Gövde dondurulmuş; yalnızca adaptörler + 12 sınıflı head (768→12, 9.228 parametre) eğitilir.",
                     {"color": INK},
                 ),
-            ]
+            ],
+            [
+                ("• ", {"color": TEAL, "bold": True}),
+                (
+                    "Hedef her blokta 7 lineer katman: attn.q/k/v/proj + mlp.fc1_g/fc1_x/fc2 → 12×7 = 84 katman.",
+                    {"color": INK},
+                ),
+            ],
         ],
-        size=11.5,
-        anchor=MSO_ANCHOR.MIDDLE,
+        size=9.8,
         line_spacing=1.0,
+        space_after=2,
+    )
+
+    # Card B: 768 meaning
+    card_b_y = 3.08
+    card_b_h = 1.62
+    card(slide, right_x, card_b_y, right_w, card_b_h)
+    add_text(
+        slide,
+        right_x + 0.18,
+        card_b_y + 0.11,
+        right_w - 0.36,
+        0.26,
+        "768 boyut ne demek?",
+        size=13.0,
+        color=DEEP,
+        bold=True,
+    )
+    add_rich(
+        slide,
+        right_x + 0.18,
+        card_b_y + 0.42,
+        right_w - 0.36,
+        card_b_h - 0.50,
+        [
+            [
+                ("• ", {"color": CORAL, "bold": True}),
+                ("Her token için 768 sayılık temsil vektörü (257 token × 768).", {"color": INK}),
+            ],
+            [
+                ("• ", {"color": CORAL, "bold": True}),
+                ("Dikkatte 768 = 12 baş × 64; SwiGLU 768→2048→768; head 768→12.", {"color": INK}),
+            ],
+            [
+                ("• ", {"color": CORAL, "bold": True}),
+                ("14×14 patch: 224/14=16 → 16×16=256 + 1 [CLS] = 257 token.", {"color": INK}),
+            ],
+        ],
+        size=9.8,
+        line_spacing=1.0,
+        space_after=2,
+    )
+
+    # Card C: pretraining
+    card_c_y = 4.82
+    card_c_h = 1.08
+    card(slide, right_x, card_c_y, right_w, card_c_h)
+    add_text(
+        slide,
+        right_x + 0.18,
+        card_c_y + 0.10,
+        right_w - 0.36,
+        0.24,
+        "Ön eğitim ve model kartı",
+        size=12.4,
+        color=DEEP,
+        bold=True,
+    )
+    add_text(
+        slide,
+        right_x + 0.18,
+        card_c_y + 0.38,
+        right_w - 0.36,
+        card_c_h - 0.44,
+        "ImageNet-22K’da etiketsiz masked image modeling (MIM); EVA-CLIP öğretmeni; negatif kosinüs kaybı. "
+        "Timm: 85,8M parametre, 23,2 GMACs (224×224).",
+        size=9.5,
+        color=INK,
+        line_spacing=1.0,
+    )
+
+    # Card D: caveat
+    card_d_y = 6.02
+    card_d_h = 0.88
+    card(slide, right_x, card_d_y, right_w, card_d_h, fill=SOFT_CORAL, line="F3C4B5")
+    add_rich(
+        slide,
+        right_x + 0.18,
+        card_d_y + 0.09,
+        right_w - 0.36,
+        card_d_h - 0.18,
+        [
+            [
+                ("Fabrika: ", {"bold": True, "color": CORAL_DARK}),
+                ("src/models.py · ", {"color": INK, "font": "Consolas"}),
+                ("eva02_base_patch14_224.mim_in22k", {"color": INK, "font": "Consolas"}),
+            ],
+            [
+                ("G1 smoke testi altyapı doğrulamasıdır; performans göstergesi değildir.", {"color": INK}),
+            ],
+        ],
+        size=8.9,
+        line_spacing=1.0,
+        space_after=2,
+        anchor=MSO_ANCHOR.MIDDLE,
     )
     add_footer(slide, 5)
     add_notes(
@@ -1384,11 +1313,13 @@ def slide_05_architecture(prs: Presentation) -> None:
         "Cankat",
         "1:00",
         [
-            "EVA-02 Base, timm 224 px varyantı: eva02_base_patch14_224.mim_in22k. ViT-B/14: 224×224 giriş, 14×14 patch (16×16 = 256 patch token + 1 sınıf token), 768 gizli boyut, 12 blok, 12 dikkat başlığı (başlık boyutu 64).",
-            "Her blokta ayrı q/k/v/proj projeksiyonları ve SwiGLU MLP: fc1_g kapı, fc1_x değer, 768→2048→768; MLP içinde 2048 boyutlu ek LayerNorm. RoPE + öğrenilebilir mutlak konum gömme; son temsil fc_norm LayerNorm + ortalama havuzlama.",
+            "EVA-02 Base, timm 224 px varyantı: eva02_base_patch14_224.mim_in22k. ViT-B/14: 224×224 giriş, 14×14 patch (16×16 = 256 patch token + 1 [CLS] = 257 token), 768 gizli boyut, 12 blok, 12 dikkat başlığı (başlık boyutu 64).",
+            "Mimari akış: görüntü → 14×14 patch → 257 token → her token 768 boyutlu doğrusal gömme → 12 transformer bloğu → fc_norm LayerNorm + ortalama havuzlama → 768 boyutlu görüntü temsili → 12 sınıflı head (768→12).",
+            "768 boyut ne demek? Her token için 768 sayılık temsil vektörü. Her blokta çok başlı öz-dikkat 768’i 12 başa böler (12×64); SwiGLU MLP 768→2048→768 genişletip geri indirir; head 768→12 çıkış üretir.",
+            "Her blokta ayrı q/k/v/proj projeksiyonları ve SwiGLU MLP: fc1_g kapı, fc1_x değer, fc2 çıkış; MLP içinde 2048 boyutlu ek LayerNorm. RoPE + öğrenilebilir mutlak konum gömme; son temsil fc_norm LayerNorm + ortalama havuzlama.",
             "Ön eğitim: ImageNet-22K üzerinde öz-denetimli masked image modeling (MIM), EVA-CLIP öğretmeni; maskelenen bölgelerin dil hizalı görsel özellikleri negatif kosinüs benzerliği kaybıyla yeniden kurulur; etiket kullanılmaz.",
-            "Timm model kartı: 85,8M parametre, 224×224 girişte 23,2 GMACs. Projede gövde dondurulur; yeni 12 sınıflı head (768×12 + 12 = 9.228 parametre) ve PEFT adaptörleri eğitilir; fabrika src/models.py.",
-            "Gerçek koşularda IA³ için toplam 85.857.048 parametre (eğitilebilir 89.100), AdaLoRA adapter'leriyle toplam 87.879.516 parametre ölçüldü.",
+            "Hangi adaptasyon? Önceden eğitilmiş gövde dondurulur; yalnızca 12 sınıflı head (768×12 + 12 = 9.228 parametre) ve PEFT adaptörleri (IA³ veya AdaLoRA) eğitilir. Hedef her blokta 7 lineer katman: attn.q_proj, attn.k_proj, attn.v_proj, attn.proj, mlp.fc1_g, mlp.fc1_x, mlp.fc2 (12×7 = 84 katman). Fabrika src/models.py.",
+            "Timm model kartı: 85,8M parametre, 224×224 girişte 23,2 GMACs. Gerçek koşularda IA³ için toplam 85.857.048 parametre (eğitilebilir 89.100), AdaLoRA adaptörleriyle toplam 87.879.516 parametre ölçüldü.",
             "G1 smoke test doğrulaması altyapı testidir; gerçek sınıflandırma performansı değildir.",
         ],
     )
@@ -1405,7 +1336,7 @@ def slide_06_ia3(prs: Presentation) -> None:
         (
             "89.100",
             "eğitilebilir parametre",
-            "85.857.048 toplamın %0,1038'i",
+            "85.857.048 toplamın %0,1038’i",
             TEAL,
         ),
         (
@@ -1417,13 +1348,13 @@ def slide_06_ia3(prs: Presentation) -> None:
         (
             "2.982 s",
             "eğitim süresi",
-            "49 dk 42 s",
+            "49 dk 42 s · IA³ 1,78× daha kısa",
             DEEP,
         ),
         (
             "5,365 GiB",
             "peak VRAM",
-            "T4 · aynı seed (42)",
+            "T4 · mikro-batch 32",
             DEEP,
         ),
     ]
@@ -1431,57 +1362,45 @@ def slide_06_ia3(prs: Presentation) -> None:
         stat_card(
             slide,
             MARGIN + idx * (card_w + gap),
-            1.50,
+            1.48,
             card_w,
-            1.28,
+            1.30,
             value,
             label,
             sub,
             accent=accent,
-            value_size=32,
-            sub_size=10,
+            value_size=31,
+            sub_size=9.6,
             value_top=0.10,
         )
 
-    fig_y = 2.95
-    fig_h = 3.96
-    fig_w = 7.70
+    fig_y = 2.94
+    fig_h = 3.98
+    fig_w = 7.55
     card(slide, MARGIN, fig_y, fig_w, fig_h)
     add_picture_box(
         slide,
-        "curves_ia3.png",
-        MARGIN + 0.12,
-        fig_y + 0.12,
-        fig_w - 0.24,
-        fig_h - 0.52,
-        "IA³ eğitim ve validation loss ile validation macro-F1 eğrileri; validation zirvesi epoch 13 civarında 0,9288",
-        pad=0.06,
-        name="IA³ eğitim eğrileri",
-    )
-    add_text(
-        slide,
-        MARGIN + 0.20,
-        fig_y + fig_h - 0.36,
-        fig_w - 0.40,
-        0.24,
-        "IA³ eğitim/validation eğrileri — validation macro-F1 epoch 13'te 0,9288, sonraki 4 epoch plato",
-        size=10,
-        color=MUTED,
-        italic=True,
-        align=PP_ALIGN.CENTER,
+        "ia3_mechanism.png",
+        MARGIN + 0.08,
+        fig_y + 0.07,
+        fig_w - 0.16,
+        fig_h - 0.14,
+        "IA³ mekanizması: dikkat projeksiyonlarında çıkışa, feedforward katmanlarında girişe uygulanan öğrenilebilir ölçek vektörleri; formüller ve 89.100 parametre hesabı",
+        pad=0.0,
+        name="IA³ ölçekleme diyagramı",
     )
 
-    right_x = MARGIN + fig_w + 0.20
+    right_x = MARGIN + fig_w + 0.18
     right_w = SLIDE_W - MARGIN - right_x
     card(slide, right_x, fig_y, right_w, fig_h)
     add_text(
         slide,
-        right_x + 0.22,
-        fig_y + 0.15,
-        right_w - 0.44,
-        0.32,
+        right_x + 0.20,
+        fig_y + 0.11,
+        right_w - 0.40,
+        0.30,
         "IA³ nasıl çalışır?",
-        size=15.5,
+        size=14.5,
         color=NAVY,
         font=HEAD,
         bold=True,
@@ -1489,36 +1408,36 @@ def slide_06_ia3(prs: Presentation) -> None:
     rows = [
         (
             "Hedef modüller",
-            "7 modül/blok × 12 = 84: attn.q/k/v/proj, mlp.fc1_g/fc1_x/fc2.",
+            "12 blok × 7 = 84 katman: attn.q/k/v/proj ve mlp.fc1_g/fc1_x/fc2. Aynı 84 katman AdaLoRA’da da hedef.",
         ),
         (
-            "IA³ ölçekleme",
-            "FF ölçekleri girişe (1×768, 1×768, 1×2048), dikkat ölçekleri çıkışa (768×1). 79.872 adaptör + 9.228 head = 89.100.",
+            "Ölçek yönü",
+            "FF girişe (1×768, 1×768, 1×2048), dikkat çıkışa (768×1) çarpılır. 79.872 adaptör + 9.228 head = 89.100.",
         ),
         (
-            "Validation zirvesi",
-            "Epoch 13'te 0,9288; sonraki 4 epoch plato → epoch 17/20 early stop (patience 4).",
+            "Sayıların anlamı",
+            "%0,1038 = 89.100 / 85.857.048. Val 0,9288 (epoch 13) → test 0,9257 (−0,32 pp). Peak VRAM 5,365 GiB.",
         ),
         (
-            "Test sonucu",
-            "Test macro-F1 0,9257; %0,1038 eğitilebilir parametre bütçesiyle.",
+            "Optimizasyon ve erken durma",
+            "AdamW lr 1e-3, wd 0,01, AMP. Epoch 13 zirve; 4 epoch plato → epoch 17/20 (patience 4).",
         ),
     ]
-    y = fig_y + 0.58
-    heights = [0.78, 0.96, 0.74, 0.66]
+    y = fig_y + 0.50
+    heights = [0.78, 0.78, 0.84, 0.82]
     for (lead, text), h in zip(rows, heights):
         add_rich(
             slide,
-            right_x + 0.22,
+            right_x + 0.20,
             y,
-            right_w - 0.44,
+            right_w - 0.40,
             h,
             [
                 [(lead, {"bold": True, "color": TEAL})],
                 [(text, {"color": INK})],
             ],
-            size=11.5,
-            line_spacing=1.02,
+            size=10.2,
+            line_spacing=1.0,
             space_after=1,
         )
         y += h
@@ -1528,12 +1447,12 @@ def slide_06_ia3(prs: Presentation) -> None:
         "Cankat",
         "1:00",
         [
-            "IA³: backbone ağırlıkları dondurulur; öğrenilebilir ölçek vektörleri ara aktivasyonlara uygulanır.",
+            "IA³: backbone ağırlıkları dondurulur; öğrenilebilir ölçek vektörleri ara aktivasyonlara element-wise çarpılır (h ← ℓ ⊙ h).",
             "Hedef modüller her blokta 7 lineer katman: attn.q_proj, attn.k_proj, attn.v_proj, attn.proj, mlp.fc1_g, mlp.fc1_x, mlp.fc2; 12 blokta 84 katman. modules_to_save=['head'] ve task_type=None kullanılır.",
             "IA³ feedforward_modules=['mlp.fc1_g','mlp.fc1_x','mlp.fc2']: FF ölçekleri girişe (1×768, 1×768, 1×2048), dikkat projeksiyonları çıkışa (768×1) uygulanır. Blok başına 6.656; 79.872 adaptör + 9.228 head = 89.100 eğitilebilir parametre.",
-            "Gerçek koşuda 89.100 / 85.857.048 eğitilebilir parametre; oran %0,1038. Eğitim 2.982 s (49 dk 42 s), peak VRAM 5,365 GiB.",
-            "Validation macro-F1 epoch 13'te 0,9288 ile zirve yaptı; sonraki dört epoch'ta iyileşme olmadığı için epoch 17/20'de early stopping (patience 4).",
-            "Test macro-F1 0,9257. Eğrilerde train loss düşerken validation'ın plato yapması erken durma kararının gerekçesi; test yalnızca en iyi checkpoint ile değerlendirildi.",
+            "Gerçek koşuda 89.100 / 85.857.048 eğitilebilir parametre; oran %0,1038. Eğitim 2.982 s (49 dk 42 s), peak VRAM 5,365 GiB; AdaLoRA’ya göre 1,78× daha kısa süre.",
+            "Validation macro-F1 epoch 13’te 0,9288 ile zirve yaptı; sonraki dört epoch’ta iyileşme olmadığı için epoch 17/20’de early stopping (patience 4). Test 0,9257; validation→test farkı −0,32 pp.",
+            "Optimizasyon: AdamW, lr 1e-3, weight decay 0,01, cosine + %5 warmup, label smoothing 0,1, AMP. Test yalnızca en iyi checkpoint ile bir kez değerlendirildi.",
         ],
     )
 
@@ -1553,7 +1472,7 @@ def slide_07_adalora(prs: Presentation) -> None:
         (
             "2.111.484",
             "eğitilebilir parametre",
-            "87.879.516 toplamın %2,4027'si",
+            "87.879.516 toplamın %2,4027’si",
             CORAL,
         ),
         (
@@ -1565,13 +1484,13 @@ def slide_07_adalora(prs: Presentation) -> None:
         (
             "5.304 s",
             "eğitim süresi",
-            "88 dk 24 s",
+            "88 dk 24 s · 1,78× daha uzun",
             DEEP,
         ),
         (
             "3,108 GiB",
             "peak VRAM",
-            "T4 · aynı seed (42)",
+            "T4 · mikro-batch 16 × 2",
             DEEP,
         ),
     ]
@@ -1579,94 +1498,82 @@ def slide_07_adalora(prs: Presentation) -> None:
         stat_card(
             slide,
             MARGIN + idx * (card_w + gap),
-            1.50,
+            1.48,
             card_w,
-            1.28,
+            1.30,
             value,
             label,
             sub,
             accent=accent,
-            value_size=32,
-            sub_size=10,
+            value_size=31,
+            sub_size=9.6,
             value_top=0.10,
         )
 
-    fig_y = 2.95
-    fig_h = 3.96
-    fig_w = 7.70
+    fig_y = 2.94
+    fig_h = 3.98
+    fig_w = 7.55
     card(slide, MARGIN, fig_y, fig_w, fig_h)
     add_picture_box(
         slide,
-        "adalora_rank_budget.png",
-        MARGIN + 0.12,
-        fig_y + 0.12,
-        fig_w - 0.24,
-        fig_h - 0.52,
-        "AdaLoRA rank bütçesi eğitim boyunca: başlangıç 1008 rank, epoch 17'de 672 hedef rank; ara düşüşler mask güncelleme durumları",
-        pad=0.06,
-        name="AdaLoRA rank bütçesi",
-    )
-    add_text(
-        slide,
-        MARGIN + 0.20,
-        fig_y + fig_h - 0.36,
-        fig_w - 0.40,
-        0.24,
-        "AdaLoRA rank bütçesi: 1008 → 672 (epoch 17) — mavi alan min–max, yeşil kesikli hedef",
-        size=10,
-        color=MUTED,
-        italic=True,
-        align=PP_ALIGN.CENTER,
+        "adalora_math_rank.png",
+        MARGIN + 0.08,
+        fig_y + 0.07,
+        fig_w - 0.16,
+        fig_h - 0.14,
+        "AdaLoRA matematiksel ifadesi W=W₀+PΛQ, önem skoru ve diklik düzenleyicisi ile epoch bazlı gerçek rank toplamı grafiği: 1008 başlangıç, 672 hedef; katman bazlı rank logu yok notu",
+        pad=0.0,
+        name="AdaLoRA matematik ve rank grafiği",
     )
 
-    right_x = MARGIN + fig_w + 0.20
+    right_x = MARGIN + fig_w + 0.18
     right_w = SLIDE_W - MARGIN - right_x
     card(slide, right_x, fig_y, right_w, fig_h)
     add_text(
         slide,
-        right_x + 0.22,
-        fig_y + 0.15,
-        right_w - 0.44,
-        0.32,
-        "Rank bütçesi nasıl dağıtılır?",
-        size=15.5,
+        right_x + 0.20,
+        fig_y + 0.11,
+        right_w - 0.40,
+        0.30,
+        "AdaLoRA nasıl çalışır?",
+        size=14.5,
         color=NAVY,
         font=HEAD,
         bold=True,
     )
     rows = [
         (
-            "Hedef modüller",
-            "Aynı 84 katman; init_r=12 → target_r=8, toplam etkin rank 1008 → 672.",
+            "Matematik",
+            "W = W₀ + ΔW, ΔW = P Λ Q; W₀ dondurulmuş, Λ = diag(λ); PEFT’te A, E, B. Diklik düzenleyicisi + önem skoru rank’i belirler.",
         ),
         (
-            "Dinamik bütçe",
-            "Rank bütçesi tinit=526 ile total_step−tfinal=4.208 arasında önem skorlarına göre dağıtılır; her adımda güncellenir.",
+            "Rank bütçesi",
+            "Aynı 84 katman; init_r=12 → target_r=8, toplam 1008 → 672. tinit=526, tfinal=1.052; dağıtım 526–4.208, maske her 10 adımda.",
         ),
         (
-            "Neden daha yüksek?",
-            "23,7× parametre (2.111.484), düşük-rank A/B + E güncellemesi, 84 katmanda rank dağıtımı, 20/20 epoch.",
+            "Katman bazlı rank?",
+            "Katman bazlı rank dağılımı loglanmadı, repoda yok. Gerçek log epoch bazlı toplam + min–max: epoch 4: 883 (min 3), 11: 687 (min 0), 17: 672 (min 0, max 12).",
         ),
         (
-            "Sonuç ve sınır",
-            "Val 0,9493 (epoch 16) · test 0,9457. Bütçeler eşit değil: IA³ 17/20, 4.470 adım.",
+            "Optimizasyon ve sonuç",
+            "lr 5e-4, alpha 16, dropout 0,05, deltaT 10; 20/20 epoch, val 0,9493 (epoch 16) → test 0,9457.",
         ),
     ]
-    y = fig_y + 0.58
-    heights = [0.74, 0.96, 0.92, 0.72]
+    y = fig_y + 0.50
+    heights = [0.94, 0.82, 1.04, 0.66]
     for (lead, text), h in zip(rows, heights):
         add_rich(
             slide,
-            right_x + 0.22,
+            right_x + 0.20,
             y,
-            right_w - 0.44,
+            right_w - 0.40,
             h,
             [
                 [(lead, {"bold": True, "color": CORAL_DARK})],
                 [(text, {"color": INK})],
             ],
-            size=11.5,
-            line_spacing=1.02,
+            size=10.1,
+            line_spacing=1.0,
             space_after=1,
         )
         y += h
@@ -1676,11 +1583,14 @@ def slide_07_adalora(prs: Presentation) -> None:
         "Cankat",
         "1:00",
         [
-            "AdaLoRA: LoRA'nın düşük-rank güncellemesi eğitimde dinamik rank bütçesiyle dağıtılır. Aynı 84 hedef katman: attn.q/k/v/proj ve mlp.fc1_g/fc1_x/fc2. init_r=12 → target_r=8; lora_alpha=16, lora_dropout=0.05, deltaT=10.",
-            "total_step=5.260 için tinit=526 (warmup) ve tfinal=1.052 (son ince ayar); rank bütçesi tinit ile total_step−tfinal=4.208 arasında önem skorlarına göre dağıtılır. Her başarılı optimizer adımı sonrası global-step ve rank bütçesi güncellenir. Epoch 4 ve 11'deki geçici düşüşler mask güncelleme ara durumlarıdır; etkin rank toplamı epoch 17'de 672'ye oturur (başlangıç 1008).",
-            "Gerçek koşuda 2.111.484 / 87.879.516 eğitilebilir parametre; oran %2,4027. Eğitim 5.304 s (88 dk 24 s), peak VRAM 3,108 GiB.",
-            "20/20 epoch tamamlandı (5.258 optimizer adımı); en iyi validation macro-F1 epoch 16'da 0,9493, test macro-F1 0,9457. Logdaki early_stopped=true bayrağı patience eşiğinin son epoch'ta dolmasından kaynaklanır, erken durma değildir.",
-            "Neden AdaLoRA daha yüksek? (1) 2.111.484 eğitilebilir parametre IA³'ün 89.100 parametresinin yaklaşık 23,7 katı; (2) IA³ kanal bazlı çarpımsal ölçekleme yaparken AdaLoRA düşük-rank A/B matrisleri ve E ölçekleme vektörüyle daha ifade gücü yüksek bir ağırlık güncellemesi öğrenir; (3) önem tabanlı rank dağıtıcısı 84 katman arasında bütçeyi göreve duyarlı yeniden paylaştırır; (4) AdaLoRA 20/20 epoch ve 5.258 adım tamamlarken IA³ 17/20 epoch ve 4.470 adımda erken durmuştur. Ancak parametre, epoch/adım ve öğrenme oranı (IA³ 1e-3, AdaLoRA 5e-4) bütçeleri eşit değildir; fark nedensel olarak tek başına yönteme atfedilemez.",
+            "AdaLoRA: LoRA’nın düşük-rank güncellemesi eğitimde dinamik rank bütçesiyle dağıtılır. Aynı 84 hedef katman: attn.q_proj/k_proj/v_proj/proj ve mlp.fc1_g/fc1_x/fc2. init_r=12 → target_r=8; lora_alpha=16, lora_dropout=0.05, deltaT=10.",
+            "Matematik: W = W₀ + ΔW ve ΔW = P Λ Q; W₀ dondurulmuş, P (d1×r), Λ=diag(λ) (r×r), Q (r×d2). PEFT’te A, E, B üçlüsüne karşılık gelir. Önem skoru s_i = |λ_i|·(||∂L/∂P_i||² + ||∂L/∂Q_i||²) EMA ile yumuşatılır; diklik düzenleyicisi R(P,Q)=||PᵀP−QᵀQ||_F² toplam kayba γ·R olarak eklenir.",
+            "total_step=5.260 için tinit=526 (ilk %10 bütçe ısınması) ve tfinal=1.052 (son %20 ince ayar); rank bütçesi 526–4.208 arasında kübik eğriyle 1008’den 672’ye iner. Maske her deltaT=10 adımda uygulanır, son fazda her adımda. Epoch 4 (883, min 3) ve 11 (687, min 0) geçici maske durumlarıdır; epoch 17’de 672’ye oturur (min 0, max 12).",
+            "Katman bazlı rank: Eğitim logunda yalnızca epoch bazlı toplam ve min–max kaydedildi; katman bazlı rank dağılımı/geçmişi repoda yok, bu yüzden katman bazlı grafik çizmedik ve uydurmadık. Görebildiğimiz: 84 katman hedefi, bazı katmanların rank’i 0’a inebiliyor (min 0), en yüksek 12.",
+            "Gerçek koşuda 2.111.484 / 87.879.516 eğitilebilir parametre; oran %2,4027; IA³’ün 23,7 katı. Eğitim 5.304 s (88 dk 24 s), peak VRAM 3,108 GiB (mikro-batch 16 × 2).",
+            "20/20 epoch tamamlandı (5.258 optimizer adımı); en iyi validation macro-F1 epoch 16’da 0,9493, test macro-F1 0,9457. Logdaki early_stopped=true bayrağı patience eşiğinin son epoch’ta dolmasından kaynaklanır, erken durma değildir.",
+            "Optimizasyon: AdamW, lr 5e-4, weight decay 0,01, cosine + %5 warmup, label smoothing 0,1, grad clip 1,0, AMP. IA³ lr 1e-3; iki bütçe eşit değil.",
+            "Neden AdaLoRA daha yüksek? (1) 23,7× daha fazla eğitilebilir parametre; (2) düşük-rank A/B + E ile daha ifade gücü yüksek ağırlık güncellemesi; (3) 84 katmanda önem tabanlı rank dağıtımı; (4) 20/20 epoch ve 5.258 adım (IA³ 17/20, 4.470 adım). Ancak parametre, epoch/adım ve LR bütçeleri eşit değildir; fark nedensel olarak tek başına yönteme atfedilemez.",
         ],
     )
 
@@ -1694,12 +1604,9 @@ def slide_08_comparison(prs: Presentation) -> None:
         "Aynı test kümesi: +2,01 pp, ama 23,7× parametre",
     )
 
-    left_w = 7.55
-    right_x = MARGIN + left_w + 0.18
-    right_w = SLIDE_W - MARGIN - right_x
-
-    caption = "Aynı 1.800 test görüntüsü · en iyi validation checkpoint'i"
-    add_text(slide, MARGIN, 1.48, left_w, 0.28, caption, size=11.5, color=DEEP, bold=True)
+    left_w = 6.55
+    caption = "Aynı 1.800 test görüntüsü · en iyi validation checkpoint’i"
+    add_text(slide, MARGIN, 1.44, left_w, 0.26, caption, size=10.6, color=DEEP, bold=True)
 
     rows = [
         ["Yöntem", "Epoch", "Eğitilebilir param.", "Test macro-F1", "Balanced acc.", "Kappa"],
@@ -1709,13 +1616,13 @@ def slide_08_comparison(prs: Presentation) -> None:
     add_styled_table(
         slide,
         MARGIN,
-        1.82,
-        [0.98, 1.62, 1.50, 1.30, 1.18, 0.97],
-        [0.50, 0.56, 0.56],
+        1.74,
+        [0.95, 1.05, 1.35, 1.12, 1.10, 0.98],
+        [0.42, 0.42, 0.42],
         rows,
         header_fill=DEEP,
-        header_size=10.5,
-        body_size=10.5,
+        header_size=9.3,
+        body_size=9.9,
         aligns=[
             PP_ALIGN.LEFT,
             PP_ALIGN.CENTER,
@@ -1728,132 +1635,129 @@ def slide_08_comparison(prs: Presentation) -> None:
         cell_colors={(2, 3): CORAL_DARK, (2, 4): CORAL_DARK, (2, 5): CORAL_DARK},
         name="Test sonuçları karşılaştırma tablosu",
     )
-
-    chips_y = 3.62
-    chips_h = 1.46
-    chip_gap = 0.15
-    chip_w = (left_w - 2 * chip_gap) / 3
-    chips = [
-        ("+0,0201", "macro-F1 farkı", "2,01 yüzde puanı", CORAL_DARK),
-        ("23,7×", "daha fazla parametre", "2.111.484 / 89.100", CORAL_DARK),
-        ("1,78×", "daha uzun eğitim", "5.304 s / 2.982 s", DEEP),
-    ]
-    for idx, (value, label, sub, accent) in enumerate(chips):
-        stat_card(
-            slide,
-            MARGIN + idx * (chip_w + chip_gap),
-            chips_y,
-            chip_w,
-            chips_h,
-            value,
-            label,
-            sub,
-            accent=accent,
-            value_size=32,
-            label_size=11,
-            sub_size=10,
-            value_top=0.12,
-        )
-
-    callout_y = 5.28
-    card(
-        slide,
-        MARGIN,
-        callout_y,
-        left_w,
-        0.95,
-        fill=SOFT_CORAL,
-        line="F3C4B5",
-    )
     add_rich(
         slide,
-        MARGIN + 0.18,
-        callout_y + 0.09,
-        left_w - 0.36,
-        0.77,
+        MARGIN,
+        3.04,
+        left_w,
+        0.42,
         [
             [
-                ("Eşit bütçe değil: ", {"bold": True, "color": CORAL_DARK}),
+                ("Neden bu metrikler? ", {"bold": True, "color": DEEP}),
                 (
-                    "IA³ 17/20'de early stopping; AdaLoRA 20/20 tamamlandı. "
-                    "Sonuçlar bu sınırlılık ve farklı parametre bütçesiyle okunmalı.",
+                    "Accuracy genel doğru oranı; macro-F1 (ana metrik) 12 sınıf F1’inin eşit ağırlıklı ortalaması; "
+                    "balanced accuracy recall ortalaması; kappa şans düzeltmeli uyum. Sınıf bazlı P/R/F1 aşağıda.",
                     {"color": INK},
                 ),
             ]
         ],
-        size=11.5,
-        anchor=MSO_ANCHOR.MIDDLE,
-        line_spacing=1.02,
-    )
-    add_text(
-        slide,
-        MARGIN,
-        6.39,
-        left_w,
-        0.42,
-        "Kaynaklar: results/tables/final_results.md · results/metrics/statistical_tests.json · results/figures/comparison_metrics.png",
-        size=10,
-        color=MUTED,
+        size=8.7,
+        line_spacing=1.0,
     )
 
-    fig_card_y = 1.48
-    fig_card_h = 2.96
-    card(slide, right_x, fig_card_y, right_w, fig_card_h)
-    add_picture_box(
-        slide,
-        "comparison_metrics.png",
-        right_x + 0.10,
-        fig_card_y + 0.08,
-        right_w - 0.20,
-        fig_card_h - 0.46,
-        "IA³ ve AdaLoRA için accuracy, macro-F1 ve balanced accuracy karşılaştırmalı bar grafiği",
-        pad=0.05,
-        name="Test metrikleri karşılaştırması",
-    )
-    add_text(
-        slide,
-        right_x + 0.15,
-        fig_card_y + fig_card_h - 0.34,
-        right_w - 0.30,
-        0.24,
-        "Test kümesi metrikleri (1.800 görüntü)",
-        size=10,
-        color=MUTED,
-        italic=True,
-        align=PP_ALIGN.CENTER,
-    )
-
-    stat_y = 4.66
-    stat_h = 2.13
+    # Statistical evidence card
+    right_x = MARGIN + left_w + 0.18
+    right_w = SLIDE_W - MARGIN - right_x
+    stat_y = 1.44
+    stat_h = 2.02
     card(slide, right_x, stat_y, right_w, stat_h)
     add_text(
         slide,
-        right_x + 0.22,
-        stat_y + 0.15,
-        right_w - 0.44,
-        0.28,
-        "İstatistiksel kanıt",
-        size=14,
+        right_x + 0.18,
+        stat_y + 0.10,
+        right_w - 0.36,
+        0.26,
+        "İstatistiksel kanıt: neden paired bootstrap?",
+        size=12.4,
         color=NAVY,
         font=HEAD,
         bold=True,
     )
     stat_lines = [
-        [("Bootstrap %95 GA: ", {"bold": True, "color": DEEP}), ("[0,0098, 0,0297]", {"bold": True})],
-        [("McNemar: ", {"bold": True, "color": DEEP}), ("15,013 · p = 0,000107", {"bold": True})],
-        [("1.000 bootstrap · seed 42 · aynı 1.800 test görüntüsü", {"color": MUTED})],
+        [
+            ("Fark: ", {"bold": True, "color": CORAL_DARK}),
+            ("+0,0201 (%2,01); bootstrap %95 GA [0,0098; 0,0297] — sıfırı içermiyor.", {"color": INK}),
+        ],
+        [
+            ("Neden bootstrap: ", {"bold": True, "color": DEEP}),
+            (
+                "aynı 1.800 görüntü üzerinde eşleştirilmiş (paired) yeniden örnekleme; normallik varsayımı yok; "
+                "1.000 örnek, seed 42.",
+                {"color": INK},
+            ),
+        ],
+        [
+            ("McNemar: ", {"bold": True, "color": DEEP}),
+            ("15,013 · p = 0,000107 (discordant 21 vs 56); aynı görüntülerde ikili doğru/yanlış.", {"color": INK}),
+        ],
+        [
+            ("McNemar tablosu: ", {"bold": True, "color": DEEP}),
+            ("ikisi doğru 1.647; IA³ doğru / AdaLoRA yanlış 21; IA³ yanlış / AdaLoRA doğru 56; ikisi de yanlış 76.", {"color": INK}),
+        ],
+        [
+            ("Kaynak: ", {"bold": True, "color": DEEP}),
+            ("Efron & Tibshirani (1993); Dietterich (1998); McNemar (1947).", {"color": MUTED}),
+        ],
     ]
     add_rich(
         slide,
-        right_x + 0.22,
-        stat_y + 0.54,
-        right_w - 0.44,
-        stat_h - 0.64,
+        right_x + 0.18,
+        stat_y + 0.40,
+        right_w - 0.36,
+        stat_h - 0.46,
         stat_lines,
-        size=12,
-        color=INK,
+        size=8.9,
         line_spacing=1.0,
-        space_after=8,
+        space_after=2,
+    )
+
+    # Class-wise F1 figure across full width
+    fig_card_y = 3.54
+    fig_card_h = 2.50
+    card(slide, MARGIN, fig_card_y, CONTENT_W, fig_card_h)
+    add_picture_box(
+        slide,
+        "class_f1_comparison.png",
+        MARGIN + 0.08,
+        fig_card_y + 0.04,
+        CONTENT_W - 0.16,
+        fig_card_h - 0.08,
+        "IA³ ve AdaLoRA için 12 sınıfın test F1 karşılaştırması; en zayıf sınıf Leptocylindrus 0,8100 ve 0,8702, tüm sınıfların değerleri etiketli",
+        pad=0.0,
+        name="Sınıf bazlı test F1 karşılaştırması",
+    )
+
+    callout_y = 6.12
+    card(slide, MARGIN, callout_y, CONTENT_W, 0.68, fill=SOFT_CORAL, line="F3C4B5")
+    add_rich(
+        slide,
+        MARGIN + 0.20,
+        callout_y + 0.07,
+        CONTENT_W - 0.40,
+        0.54,
+        [
+            [
+                ("Eşit bütçe değil: ", {"bold": True, "color": CORAL_DARK}),
+                (
+                    "IA³ 17/20’de early stopping (4.470 adım); AdaLoRA 20/20 (5.258 adım). AdaLoRA 23,7× eğitilebilir "
+                    "parametre ve 1,78× süre kullanıyor; fark bu sınırlılıkla okunmalı.",
+                    {"color": INK},
+                ),
+            ]
+        ],
+        size=10.2,
+        line_spacing=1.0,
+        anchor=MSO_ANCHOR.MIDDLE,
+    )
+    add_text(
+        slide,
+        MARGIN,
+        6.85,
+        CONTENT_W,
+        0.20,
+        "Kaynaklar: results/tables/final_results.md · results/metrics/statistical_tests.json · results/figures/class_f1_comparison.png",
+        size=8.7,
+        color=MUTED,
     )
     add_footer(slide, 8)
     add_notes(
@@ -1861,226 +1765,148 @@ def slide_08_comparison(prs: Presentation) -> None:
         "Buse",
         "1:15",
         [
-            "Aynı 1.800 test görüntüsü, her yöntem için validation macro-F1'ine göre seçilmiş en iyi checkpoint ile değerlendirildi.",
-            "IA³: 17/20 (early stop), 89.100 eğitilebilir parametre, test macro-F1 0,9257, balanced accuracy 0,9267, kappa 0,9200.",
-            "AdaLoRA: 20/20, 2.111.484 eğitilebilir parametre, test macro-F1 0,9457, balanced accuracy 0,9461, kappa 0,9412.",
-            "Fark: AdaLoRA − IA³ macro-F1 = +0,0201 (2,01 yüzde puanı); eşleştirilmiş bootstrap %95 GA [0,0098, 0,0297] (1.000 bootstrap, seed 42); McNemar istatistiği 15,013, p = 0,000107.",
-            "AdaLoRA yaklaşık 23,7 kat daha fazla eğitilebilir parametre (2.111.484 / 89.100) ve 1,78 kat daha uzun eğitim süresi (5.304 s / 2.982 s) kullanıyor.",
-            "Eşit bütçe değil: IA³ 17/20'de durdu, AdaLoRA 20/20; bu nedenle yorum bu sınırlılıkla birlikte yapılır.",
-            "Kaynaklar: results/tables/final_results.md, results/metrics/statistical_tests.json, results/figures/comparison_metrics.png.",
+            "Aynı 1.800 test görüntüsü, her yöntem için validation macro-F1’ine göre seçilmiş en iyi checkpoint ile değerlendirildi. Her sınıfta 150 test görüntüsü var.",
+            "Metrik gerekçeleri: accuracy genel doğruluk oranı; macro-F1 ana metrik (12 sınıf F1’inin eşit ağırlıklı ortalaması, sınıf bazlı hataları cezalandırır); balanced accuracy recall ortalaması; Cohen’s kappa şans düzeltmeli uyum. Sınıf bazlı precision/recall/F1 ayrıca raporlandı.",
+            "IA³: 17/20 (early stop), 89.100 eğitilebilir parametre, test macro-F1 0,9257, balanced accuracy 0,9267, kappa 0,9200. AdaLoRA: 20/20, 2.111.484 eğitilebilir parametre, test macro-F1 0,9457, balanced accuracy 0,9461, kappa 0,9412.",
+            "Sınıf bazlı F1: en güçlü Thalassionema 0,9900 / 0,9967; en zayıf Leptocylindrus 0,8100 / 0,8702. AdaLoRA’nın en çok kazandığı sınıflar Rhizosolenia 0,8784 → 0,9369, Leptocylindrus 0,8100 → 0,8702, dino30 0,8772 → 0,9003; Thalassiosira 0,8954 → 0,9121. Chaetoceros_didymus_flagellate 0,9833 → 0,9832 ile tek küçük düşüş.",
+            "Fark: AdaLoRA − IA³ macro-F1 = +0,0201 (2,01 yüzde puanı); eşleştirilmiş bootstrap %95 GA [0,0098; 0,0297] (1.000 bootstrap, seed 42). Neden bootstrap: aynı 1.800 görüntü üzerinde paired resampling, normallik varsayımı yok. Kaynaklar: Efron & Tibshirani (1993), An Introduction to the Bootstrap; Dietterich (1998); McNemar (1947).",
+            "McNemar istatistiği 15,013, p = 0,000107; tablo: her ikisi doğru 1.647, IA³ doğru/AdaLoRA yanlış 21, IA³ yanlış/AdaLoRA doğru 56, ikisi de yanlış 76.",
+            "AdaLoRA yaklaşık 23,7 kat daha fazla eğitilebilir parametre (2.111.484 / 89.100) ve 1,78 kat daha uzun eğitim süresi (5.304 s / 2.982 s) kullanıyor. Eşit bütçe değil: IA³ 17/20’de durdu (4.470 adım), AdaLoRA 20/20 (5.258 adım); yorum bu sınırlılıkla yapılır.",
+            "Kaynaklar: results/tables/final_results.md, results/metrics/statistical_tests.json, results/figures/class_f1_comparison.png.",
         ],
     )
 
 
-def slide_09_gradcam(prs: Presentation) -> None:
+def slide_09_errors(prs: Presentation) -> None:
     slide = prs.slides.add_slide(prs.slide_layouts[6])
     set_bg(slide, BG)
     add_header(
         slide,
-        "AÇIKLANABİLİRLİK · HATA ANALİZİ",
-        "Grad-CAM: nereye bakıyor, nerede yanılıyor?",
+        "HATA ANALİZİ · KONFÜZYON MATRİSLERİ",
+        "Nerede karışıyor? Konfüzyon matrisi ve hata desenleri",
     )
 
-    fig_x = MARGIN
-    fig_y = 1.50
-    fig_w = 6.32
-    fig_h = 5.36
-    card(slide, fig_x, fig_y, fig_w, fig_h)
+    top_y = 1.44
+    top_h = 3.30
+    conf_w = 7.55
+    card(slide, MARGIN, top_y, conf_w, top_h)
     add_picture_box(
         slide,
-        "gradcam_ia3.png",
-        fig_x + 0.10,
-        fig_y + 0.10,
-        fig_w - 0.20,
-        fig_h - 0.48,
-        "IA³ Grad-CAM örnekleri: doğru ve yanlış sınıflandırılmış test görüntülerinde hedef katman blocks[-1].norm1",
-        pad=0.04,
-        name="IA³ Grad-CAM örnekleri",
+        "confusion_side_by_side.png",
+        MARGIN + 0.08,
+        top_y + 0.04,
+        conf_w - 0.16,
+        top_h - 0.08,
+        "IA³ ve AdaLoRA test konfüzyon matrisleri yan yana: 12 sınıf, satır gerçek sınıf, sütun tahmin edilen sınıf; hücrelerde görüntü sayıları ve sınıf numarası açıklaması",
+        pad=0.0,
+        name="IA³ ve AdaLoRA konfüzyon matrisleri",
     )
+
+    err_x = MARGIN + conf_w + 0.18
+    err_w = SLIDE_W - MARGIN - err_x
+    card(slide, err_x, top_y, err_w, top_h)
+    add_picture_box(
+        slide,
+        "error_patterns.png",
+        err_x + 0.06,
+        top_y + 0.04,
+        err_w - 0.12,
+        top_h - 0.08,
+        "En sık 7 karışma çifti için IA³ ve AdaLoRA yanlış tahmin sayıları karşılaştırmalı yatay çubuk grafiği",
+        pad=0.0,
+        name="Hata desenleri grafiği",
+    )
+
+    label_y = 4.82
     add_text(
         slide,
-        fig_x + 0.16,
-        fig_y + fig_h - 0.36,
-        fig_w - 0.32,
-        0.26,
-        "IA³ Grad-CAM — doğru ve yanlış test örnekleri · hedef katman blocks[-1].norm1",
-        size=10,
-        color=MUTED,
-        italic=True,
-        align=PP_ALIGN.CENTER,
-    )
-
-    right_x = fig_x + fig_w + 0.20
-    right_w = SLIDE_W - MARGIN - right_x
-
-    # Card 1: target layer
-    card1_y = 1.50
-    card1_h = 0.98
-    card(slide, right_x, card1_y, right_w, card1_h)
-    add_rich(
-        slide,
-        right_x + 0.20,
-        card1_y + 0.12,
-        right_w - 0.40,
-        card1_h - 0.22,
-        [
-            [
-                ("Hedef katman: ", {"bold": True, "color": DEEP}),
-                ("blocks[-1].norm1", {"bold": True, "font": "Consolas", "color": CORAL_DARK}),
-            ],
-            [
-                ("Son ViT bloğunun norm1 çıktısı; CAM hedefi gerçek/tahmin sınıfını gösterir.", {"color": INK}),
-            ],
-        ],
+        MARGIN,
+        label_y,
+        5.8,
+        0.24,
+        "Performans iyileştirme önerileri",
         size=11.5,
-        line_spacing=1.02,
-        space_after=2,
-    )
-
-    # Card 2: weakest class with mini bars
-    card2_y = 2.64
-    card2_h = 1.58
-    card(slide, right_x, card2_y, right_w, card2_h)
-    add_text(
-        slide,
-        right_x + 0.20,
-        card2_y + 0.12,
-        right_w - 0.40,
-        0.26,
-        "En zayıf sınıf: Leptocylindrus",
-        size=13.5,
-        color=NAVY,
-        font=HEAD,
+        color=DEEP,
         bold=True,
     )
-    bar_x = right_x + 0.82
-    bar_max_w = right_w - 0.82 - 1.10 - 0.20
-    bar_rows = [
-        ("IA³", 0.8100, "0,8100", TEAL, card2_y + 0.56),
-        ("AdaLoRA", 0.8702, "0,8702", CORAL, card2_y + 0.98),
+    add_text(
+        slide,
+        MARGIN + 5.9,
+        label_y,
+        CONTENT_W - 5.9,
+        0.24,
+        "En zayıf sınıf: Leptocylindrus F1 0,8100 → 0,8702 · toplam hata 132 → 97",
+        size=10.2,
+        color=CORAL_DARK,
+        bold=True,
+        align=PP_ALIGN.RIGHT,
+    )
+
+    sug_y = 5.10
+    sug_h = 1.44
+    gap = 0.13
+    sug_w = (CONTENT_W - 3 * gap) / 4
+    suggestions = [
+        (
+            "1 · Bütçeyi eşitle",
+            DEEP,
+            "IA³’yü 20 epoch’a tamamla; aynı epoch/adım ve öğrenme oranı taramasıyla eşit bütçeli karşılaştırma yap.",
+        ),
+        (
+            "2 · Normalizasyonu düzelt",
+            CORAL_DARK,
+            "EVA-02’nin beklediği CLIP mean/std ile yeniden eğit; ImageNet normalizasyonuyla karşılaştır.",
+        ),
+        (
+            "3 · Zor sınıflara odaklan",
+            DEEP,
+            "Leptocylindrus, Rhizosolenia ve dino30 için daha fazla örnek/çözünürlük, hedefli augmentasyon ve sınıf bazlı hata analizi.",
+        ),
+        (
+            "4 · Genellemeyi test et",
+            CORAL_DARK,
+            "En az 3 seed, grup-bazlı split ve dış veri doğrulaması; full fine-tuning ve sabit ranklı LoRA baseline’ları.",
+        ),
     ]
-    for label, score, text, color, y in bar_rows:
+    for idx, (title, accent, body) in enumerate(suggestions):
+        x = MARGIN + idx * (sug_w + gap)
+        card(slide, x, sug_y, sug_w, sug_h)
         add_text(
             slide,
-            right_x + 0.20,
-            y - 0.03,
-            0.58,
-            0.22,
-            label,
-            size=10.5,
+            x + 0.15,
+            sug_y + 0.12,
+            sug_w - 0.30,
+            0.24,
+            title,
+            size=11.0,
+            color=accent,
+            bold=True,
+        )
+        add_text(
+            slide,
+            x + 0.15,
+            sug_y + 0.44,
+            sug_w - 0.30,
+            sug_h - 0.52,
+            body,
+            size=10.0,
             color=INK,
-            bold=True,
+            line_spacing=1.02,
         )
-        add_shape(
-            slide,
-            MSO_SHAPE.ROUNDED_RECTANGLE,
-            bar_x,
-            y + 0.03,
-            bar_max_w,
-            0.17,
-            fill="E3EEEE",
-            line=None,
-            radius=0.5,
-        )
-        add_shape(
-            slide,
-            MSO_SHAPE.ROUNDED_RECTANGLE,
-            bar_x,
-            y + 0.03,
-            max(bar_max_w * score, 0.12),
-            0.17,
-            fill=color,
-            line=None,
-            radius=0.5,
-        )
-        add_text(
-            slide,
-            bar_x + bar_max_w + 0.10,
-            y - 0.03,
-            0.80,
-            0.22,
-            text,
-            size=10.5,
-            color=color if color != CORAL else CORAL_DARK,
-            bold=True,
-            align=PP_ALIGN.RIGHT,
-        )
-
-    # Card 3: confusions
-    card3_y = 4.38
-    card3_h = 1.42
-    card(slide, right_x, card3_y, right_w, card3_h)
-    add_text(
-        slide,
-        right_x + 0.20,
-        card3_y + 0.11,
-        right_w - 0.40,
-        0.26,
-        "En sık karışmalar (IA³ / AdaLoRA)",
-        size=13.5,
-        color=NAVY,
-        font=HEAD,
-        bold=True,
-    )
-    confusion_lines = [
-        [("dino30 → Thalassiosira: ", {"bold": True}), ("16 / 15", {"bold": True, "color": CORAL_DARK})],
-        [("Leptocylindrus → Rhizosolenia: ", {"bold": True}), ("14 / 8", {"bold": True, "color": CORAL_DARK})],
-        [("Leptocylindrus ↔ Cerataulina / Guinardia_delicatula", {"color": MUTED})],
-    ]
-    add_rich(
-        slide,
-        right_x + 0.20,
-        card3_y + 0.45,
-        right_w - 0.40,
-        card3_h - 0.52,
-        confusion_lines,
-        size=11,
-        color=INK,
-        line_spacing=1.0,
-        space_after=3,
-    )
-
-    # Caveat card
-    caveat_y = 5.96
-    card(
-        slide,
-        right_x,
-        caveat_y,
-        right_w,
-        0.90,
-        fill=SOFT_CORAL,
-        line="F3C4B5",
-    )
-    add_rich(
-        slide,
-        right_x + 0.20,
-        caveat_y + 0.10,
-        right_w - 0.40,
-        0.70,
-        [
-            [
-                ("CAM ipucu verir, nedensellik değil: ", {"bold": True, "color": CORAL_DARK}),
-                (
-                    "Modelin baktığı bölgeye dair ipucu verir; biyolojik gerekçeyi tek başına kanıtlamaz.",
-                    {"color": INK},
-                ),
-            ]
-        ],
-        size=11,
-        anchor=MSO_ANCHOR.MIDDLE,
-        line_spacing=1.0,
-    )
     add_footer(slide, 9)
     add_notes(
         slide,
         "Buse",
         "1:15",
         [
-            "Grad-CAM görselleştirmesi son ViT bloğunun blocks[-1].norm1 çıktısı üzerinden yapıldı; results/figures/gradcam_ia3.png ve results/figures/gradcam_adalora.png mevcut, slaytta IA³ örneği büyük gösteriliyor.",
-            "En zayıf sınıf her iki modelde de Leptocylindrus: IA³ F1 0,8100; AdaLoRA F1 0,8702.",
-            "En sık karışmalar: dino30 ↔ Thalassiosira ve Leptocylindrus ↔ Rhizosolenia / Cerataulina / Guinardia_delicatula. IA³'te dino30 → Thalassiosira 16, Leptocylindrus → Rhizosolenia 14; AdaLoRA'da aynı çiftler 15 ve 8.",
-            "CAM modelin baktığı bölgeye dair ipucu verir; nedensellik kanıtı değildir. Tam sınıf tabloları results/tables/classification_report_*.csv ve error_analysis_*.csv; hata galerileri results/figures/error_gallery_ia3.png ve error_gallery_adalora.png.",
-            "AdaLoRA rank bütçesi 1008 → 672 (epoch 17); ilgili figür results/figures/adalora_rank_budget.png, slayt 7'de gösteriliyor.",
+            "Soldaki IA³, sağdaki AdaLoRA konfüzyon matrisi; satır gerçek sınıf, sütun tahmin edilen sınıf, her sınıftan 150 test görüntüsü var. Toplam doğru: IA³ 1.668/1.800 (132 hata), AdaLoRA 1.703/1.800 (97 hata).",
+            "Sınıf numaraları şekilde listeli: 1 Thalassionema, 2 Thalassiosira, 3 Cylindrotheca, 4 Prorocentrum, 5 Cerataulina, 6 pennate, 7 Leptocylindrus, 8 Chaetoceros, 9 dino30, 10 Chaetoceros_didymus_flagellate, 11 Guinardia_delicatula, 12 Rhizosolenia.",
+            "Sağdaki hata grafiği en sık 7 karışmayı IA³ / AdaLoRA olarak veriyor: dino30 → Thalassiosira 16 / 15; Leptocylindrus → Rhizosolenia 14 / 8; Leptocylindrus → Cerataulina 8 / 10; Thalassiosira → dino30 9 / 7; Rhizosolenia → Leptocylindrus 10 / 5; Leptocylindrus → Guinardia_delicatula 7 / 7; dino30 → Prorocentrum 9 / 3. Tek kötüleşen çift Leptocylindrus → Cerataulina.",
+            "Sınıf bazlı en zayıf: Leptocylindrus — IA³ precision 0,8760, recall 0,7533, F1 0,8100; AdaLoRA precision 0,9185, recall 0,8267, F1 0,8702. Rhizosolenia F1 0,8784 → 0,9369; dino30 0,8772 → 0,9003; Thalassiosira 0,8954 → 0,9121.",
+            "Hata deseni ince filamentli sınıflar (Leptocylindrus, Rhizosolenia, Cerataulina, Guinardia_delicatula) ve dino30 ↔ Thalassiosira çifti arasında yoğunlaşıyor. Tam tablolar results/tables/classification_report_*.csv ve error_analysis_*.csv dosyalarında.",
+            "Grad-CAM (rapor/ek görseller): son blok blocks[-1].norm1 çıktısı üzerinden; modelin baktığı bölgeye dair ipucu verir, nedensellik kanıtı değildir. results/figures/gradcam_ia3.png ve gradcam_adalora.png.",
+            "İyileştirme önerileri: (1) IA³’yü 20 epoch’a tamamlayıp eşit bütçe ve LR taraması; (2) EVA-02 için CLIP mean/std ile yeniden eğitim; (3) zor sınıflara hedefli veri/çözünürlük/augmentasyon; (4) çoklu seed, grup-bazlı split, dış doğrulama, full FT ve sabit ranklı LoRA baseline.",
+            "Kaynaklar: results/figures/confusion_side_by_side.png, results/figures/error_patterns.png, results/figures/class_f1_comparison.png, results/metrics/*_test.json.",
         ],
     )
 
@@ -2282,7 +2108,7 @@ def build_deck(output: Path) -> Presentation:
         slide_06_ia3,
         slide_07_adalora,
         slide_08_comparison,
-        slide_09_gradcam,
+        slide_09_errors,
         slide_10_closing,
     ]
     for builder in builders:
@@ -2416,7 +2242,8 @@ def verify_deck(pptx_path: Path, prs: Presentation) -> list[str]:
             if len(note.strip()) < 80:
                 problems.append(f"slayt {idx}: not çok kısa")
         pictures = [s for s in slide.shapes if s.shape_type == MSO_SHAPE_TYPE.PICTURE]
-        if idx in (3, 6, 7, 8, 9) and not pictures:
+        expected_pics = {3: 1, 5: 1, 6: 1, 7: 1, 8: 1, 9: 2}
+        if idx in expected_pics and len(pictures) < expected_pics[idx]:
             problems.append(f"slayt {idx}: beklenen figür yok")
         for picture in pictures:
             descr = picture._element.nvPicPr.cNvPr.get("descr") or ""
@@ -2451,6 +2278,14 @@ def verify_deck(pptx_path: Path, prs: Presentation) -> list[str]:
         "Buse Gündüz",
         "Salih Emre Kesici",
         "Yusuf Karaman",
+        "online veri augmentasyonu",
+        "gradient augmentation",
+        "Efron & Tibshirani (1993)",
+        "Dietterich (1998)",
+        "McNemar (1947)",
+        "katman bazlı rank",
+        "768 = 12 baş × 64",
+        "Her token için 768",
     ]
     for needle in extra:
         if needle not in normalized:
