@@ -87,19 +87,33 @@ ortalama/standart sapmasıyla normalize edilir. Tüm görüntüler en-boy oranı
 korunarak letterbox ile 224×224'e getirilir: uzun kenar 224 piksele ölçeklenir,
 kısa kenar siyah dolgu ile tamamlanır ve hiçbir kenar kırpılmaz. Eğitimde
 letterbox sonrası yatay/dikey çevirme, 180 dereceye kadar döndürme ve hafif
-parlaklık/kontrast değişimi uygulanır; validation ve test yalnızca letterbox ve
-normalizasyon kullanır. Bölme, augmentasyondan önce yapılır. Timm'in EVA-02
-model kartındaki varsayılan normalizasyon CLIP ortalama/standart sapmasıdır;
-projede ImageNet istatistikleri kullanılmıştır ve tamamlanmış koşular
-değiştirilmemiştir. Bu fark Sınırlılıklar bölümünde ayrıca belirtilmiştir.
+parlaklık/kontrast değişimi (±0,15) uygulanır; validation ve test yalnızca
+letterbox ve normalizasyon kullanır. Bölme, augmentasyondan önce yapılır.
+
+Buradaki augmentasyon **online veri augmentasyonudur**: her epoch'ta eğitim
+girdilerine DataLoader içinde dinamik olarak uygulanır. Ayrı bir “gradient
+augmentation” işlemi yoktur; gradyan tarafında yalnızca gradient clipping (1,0)
+ve AMP GradScaler bulunur. Validation kümesi 1.800 görüntüdür (sınıf başına
+150); augmentasyon uygulanmaz, yalnızca letterbox ve ImageNet normalizasyonu
+kullanılır. En iyi checkpoint validation macro-F1 ile seçilir (IA³ epoch 13:
+0,9288; AdaLoRA epoch 16: 0,9493); test kümesi 1.800 görüntüde yalnızca son
+değerlendirmede kullanılır.
+
+Timm'in EVA-02 model kartındaki varsayılan normalizasyon CLIP
+ortalama/standart sapmasıdır; projede ImageNet istatistikleri kullanılmıştır ve
+tamamlanmış koşular değiştirilmemiştir. Bu fark Sınırlılıklar bölümünde ayrıca
+belirtilmiştir.
 
 ### 3.2 Model ve uyarlama
 
 **EVA-02-Base mimarisi ve ön eğitimi.** Omurga olarak timm'deki
 `eva02_base_patch14_224.mim_in22k` kullanılır. Model ViT-B/14 ailesindendir:
-224×224 giriş, 14×14 piksel patch (16×16 = 256 patch token + 1 sınıf token),
-768 gizli boyut, 12 transformer bloğu ve 12 dikkat başlığı (başlık boyutu 64)
-içerir. Her blokta ayrı `attn.q_proj`, `attn.k_proj`, `attn.v_proj`,
+224×224 giriş, 14×14 piksel patch (224/14 = 16 → 16×16 = 256 patch token + 1
+sınıf token = 257 token), 768 gizli boyut, 12 transformer bloğu ve 12 dikkat
+başlığı (başlık boyutu 64) içerir. Buradaki 768, her token için 768 sayılık
+temsil vektörüdür; her blokta dikkat 768'i 12 başa (12×64) böler, SwiGLU MLP
+768→2048→768 genişletip geri indirir ve 12 sınıflı head 768→12 çıktı üretir.
+Her blokta ayrı `attn.q_proj`, `attn.k_proj`, `attn.v_proj`,
 `attn.proj` projeksiyonları; SwiGLU MLP (768→2048→768; `mlp.fc1_g` kapı,
 `mlp.fc1_x` değer, `mlp.fc2` çıkış) ve MLP içinde 2048 boyutlu ek bir
 LayerNorm bulunur. Konum bilgisi hem RoPE (dönel konum gömme) hem de
@@ -131,11 +145,24 @@ eğitilebilir parametre elde edilir.
 
 AdaLoRA'da aynı 84 katman `init_r=12`, `target_r=8`, `lora_alpha=16`,
 `lora_dropout=0.05` ve `deltaT=10` ile düşük-rank güncellemeler alır;
-`total_step=5.260` için `tinit=526` (warmup) ve `tfinal=1.052` (son ince ayar)
-seçilir. Rank bütçesi `tinit` ile `total_step - tfinal` arasında önem
-skorlarına göre katmanlar arasında yeniden dağıtılır ve her başarılı optimizer
-adımından sonra artan global step ile güncellenir. Etkin rank toplamı
-başlangıçta 1008 (84×12) iken epoch 17'de hedef bütçe olan 672'ye (84×8) iner.
+`total_step=5.260` için `tinit=526` (ilk %10 bütçe ısınması) ve `tfinal=1.052`
+(son %20 ince ayar) seçilir. Ağırlık güncellemesi `W = W₀ + P Λ Q` biçimindedir:
+`W₀` dondurulmuş ağırlık, `P` (d₁×r), `Λ = diag(λ)` (r×r) ve `Q` (r×d₂)
+öğrenilebilir bileşenlerdir; PEFT uygulamasında bu üçlü `A`, `E` ve `B`'ye
+karşılık gelir. Rank önem skoru `s_i = |λ_i| · (‖∂L/∂P_i‖² + ‖∂L/∂Q_i‖²)` EMA
+ile yumuşatılır; diklik düzenleyicisi `R(P,Q) = ‖PᵀP − QᵀQ‖_F²` kayba `γ·R`
+olarak eklenir ve düşük skorlu rank'ler maskelenir. Rank bütçesi `tinit` ile
+`total_step - tfinal = 4.208` arasında kübik eğriyle 1008'den 672'ye iner;
+maske her `deltaT=10` adımda, son fazda her adımda uygulanır. Başlangıç toplamı
+1008 (84×12), hedef 672'dir (84×8).
+
+Gerçek epoch bazlı rank logu şöyledir: epoch 1–3 `1008`; epoch 4 `883`
+(min 3); epoch 5–10 `1008`; epoch 11 `687` (min 0); epoch 12–16 `1008`;
+epoch 17–20 `672` (min 0, max 12). Epoch 4 ve 11'deki düşüşler geçici maske
+durumlarıdır. **Katman bazlı rank geçmişi bu koşularda loglanmamıştır ve repoda
+yoktur**; bu nedenle yalnızca epoch bazlı toplam ve min–max değerleri
+raporlanır, katman bazlı dağılım için değer üretilmemiştir.
+
 Gerçek WHOI koşularında IA³ için **89.100 / 85.857.048** (%0,1038), AdaLoRA
 için **2.111.484 / 87.879.516** (%2,4027) eğitilebilir parametre ölçüldü; bu
 değerler G1 smoke testindeki model yapısıyla tutarlıdır ve gerçek eğitim
@@ -159,13 +186,23 @@ değildir.
 
 Her yöntem aynı seed (42), split ve preprocessing protokolünü kullanır; cuDNN
 deterministik ve benchmark kapalıdır. Hiperparametreler `configs/ia3.yaml` ve
-`configs/adalora.yaml` içindedir. Optimizer AdamW; scheduler cosine decay ve %5
-warmup; kayıp label smoothing=0.1 olan cross-entropy'dir. Seçilen eğitim
-kümesinde sınıfların her birinde 700 örnek vardır; bu dengeli alt kümede sınıf
-ağırlığı veya `WeightedRandomSampler` kullanılmaz, epoch örnekleri
-`shuffle=True` ile karıştırılır. Best checkpoint validation macro-F1 ile
-seçilir. AMP overflow nedeniyle atlanan optimizer adımında scheduler ve
-AdaLoRA allocator ilerletilmez; atlanan adım sayısı kaydedilir.
+`configs/adalora.yaml` içindedir. Optimizer AdamW; weight decay 0,01, gradient
+clip 1,0, scheduler cosine decay ve %5 warmup; kayıp label smoothing=0.1 olan
+cross-entropy'dir. AMP (FP16) açıktır. Seçilen eğitim kümesinde sınıfların her
+birinde 700 örnek vardır; bu dengeli alt kümede sınıf ağırlığı veya
+`WeightedRandomSampler` kullanılmaz, epoch örnekleri `shuffle=True` ile
+karıştırılır. Best checkpoint validation macro-F1 ile seçilir. AMP overflow
+nedeniyle atlanan optimizer adımında scheduler ve AdaLoRA allocator
+ilerletilmez; atlanan adım sayısı kaydedilir.
+
+Batch size farkı bellek kaynaklıdır: IA³'te mikro-batch 32 ve gradient
+accumulation 1, AdaLoRA'da T4 belleğinde kalmak için mikro-batch 16 ve
+accumulation 2 kullanılır. AdaLoRA'da her mini-batch 16 örnektir; gradyanlar 2
+adım biriktirilip tek optimizer adımı atılır. Böylece iki yöntemde de etkin
+batch 32 olur ve epoch başına 263 optimizer adımı hesaplanır
+(8.400 / 32 = 262,5 → 263); 20 epoch için planlanan toplam 5.260 adımdır.
+AMP overflow nedeniyle IA³'te 1, AdaLoRA'da 2 optimizer adımı atlandı
+(`global_step` sırasıyla 4.470 ve 5.258).
 
 Koşu ayarları:
 
@@ -174,9 +211,13 @@ Koşu ayarları:
 | Epoch (planlanan) | 20 | 20 |
 | Batch size | 32 | 16 |
 | Gradient accumulation | 1 | 2 |
+| Etkin batch | 32 | 32 |
 | Optimizer adımı / epoch | 263 | 263 |
 | Toplam optimizer adımı | 5.260 | 5.260 |
+| Atlanan AMP adımı | 1 | 2 |
 | Öğrenme oranı | 1e-3 | 5e-4 |
+| Weight decay | 0,01 | 0,01 |
+| Gradient clip | 1,0 | 1,0 |
 | Early stopping patience | 4 | 4 (rank bütçesi korunarak) |
 
 Her koşu config, split ve kaynak kod SHA-256 değerleri, Git commit ve dirty
@@ -186,11 +227,20 @@ pipeline doğrulamasıdır ve nihai test sonucu olarak sunulmamıştır.
 
 ### 3.4 Metrikler ve açıklanabilirlik
 
-Birincil ölçüt macro-F1'dir. Accuracy, balanced accuracy, Cohen's kappa ve sınıf
-bazlı precision/recall/F1 da raporlanır. Aynı test örneklerindeki iki model
-tahminine McNemar testi uygulanır; macro-F1 farkı için eşleştirilmiş bootstrap
-%95 güven aralığı hesaplanır (1.000 bootstrap, seed 42). Son ViT bloğundaki
-`norm1` katmanı Grad-CAM hedefi olarak kullanılır. Grad-CAM görsel yerelleştirme
+Birincil ölçüt macro-F1'dir: 12 sınıfın F1 değerine eşit ağırlık verdiği için
+zayıf sınıflardaki hataları doğrudan cezalandırır. Accuracy genel doğru oranı,
+balanced accuracy sınıf recall'larının ortalaması, Cohen's kappa ise şans
+düzeltilmiş uyumu gösterir; sınıf bazlı precision/recall/F1 hangi sınıfta
+sorun olduğunu, konfüzyon matrisi hataların hangi sınıf çiftlerinde
+yoğunlaştığını raporlar. Metrikler birlikte sunulur çünkü her biri farklı bir
+soruya cevap verir.
+
+Aynı 1.800 test örneğindeki iki model tahmini eşleştirilmiş (paired) olduğu için
+ikili doğru/yanlış sonuçlara McNemar testi uygulanır. Macro-F1 farkı için aynı
+görüntüler üzerinde eşleştirilmiş bootstrap yapılır: normallik varsayımı yoktur,
+1.000 yeniden örnekleme ve seed 42 kullanılır; kaynaklar Efron & Tibshirani
+(1993), Dietterich (1998) ve McNemar (1947)'dir. Son ViT bloğundaki `norm1`
+katmanı Grad-CAM hedefi olarak kullanılır. Grad-CAM görsel yerelleştirme
 ipucudur; nedensellik kanıtı değildir.
 
 ## 4. Deneysel sonuçlar
@@ -206,6 +256,8 @@ IA³'ün validation macro-F1 eğrisi epoch 11–13 civarında platoya ulaştı; 
 değer epoch 13'te 0,92883 oldu ve sonraki dört epoch'ta iyileşme görülmedi.
 Patience 4 dolduğunda koşu epoch 17/20'de durduruldu. AdaLoRA 20 epoch'un
 tamamını çalıştırdı; en iyi validation macro-F1 epoch 16'da 0,94930 oldu.
+Test kümesinde IA³ 1.668/1.800 doğru (132 hata), AdaLoRA 1.703/1.800 doğru
+(97 hata) üretti.
 
 ### 4.2 Test metrikleri
 
@@ -235,7 +287,10 @@ Aynı 1.800 test örneği üzerinde eşleştirilmiş McNemar tablosu:
 - McNemar istatistiği: **15,013**; p = **0,000107**.
 - AdaLoRA − IA³ macro-F1 farkı: **0,020052**.
 - Eşleştirilmiş bootstrap %95 GA: **[0,009751, 0,029749]** (yaklaşık 0,98–2,97
-  yüzde puanı).
+  yüzde puanı). Aynı 1.800 görüntü üzerinde eşleştirilmiş (paired) yeniden
+  örnekleme yapılmıştır; normallik varsayımı yoktur, 1.000 örnek ve seed 42
+  kullanılmıştır. Kaynaklar: Efron & Tibshirani (1993), Dietterich (1998),
+  McNemar (1947).
 - GA sıfırı içermediğinden ve McNemar p < 0,05 olduğundan, bu test kümesinde
   AdaLoRA lehine fark istatistiksel olarak anlamlıdır. Bu, tek seed'li tek
   split'lik bir karşılaştırmadır; popülasyon düzeyinde genelleme iddiası
@@ -245,9 +300,29 @@ Aynı 1.800 test örneği üzerinde eşleştirilmiş McNemar tablosu:
 
 Her iki model de `Thalassionema` (IA³ F1 0,9900; AdaLoRA 0,9967) ve
 `Chaetoceros_didymus_flagellate` (0,9833; 0,9832) sınıflarında çok yüksek
-performans gösterdi. En zayıf sınıf her iki modelde de `Leptocylindrus` oldu
-(IA³ 0,8100; AdaLoRA 0,8702). IA³'te `dino30` 0,8772 ve `Rhizosolenia` 0,8784
+performans gösterdi. En zayıf sınıf her iki modelde de `Leptocylindrus` oldu:
+IA³ precision 0,8760, recall 0,7533, F1 0,8100; AdaLoRA precision 0,9185,
+recall 0,8267, F1 0,8702. IA³'te `dino30` 0,8772 ve `Rhizosolenia` 0,8784
 ile izlerken, AdaLoRA'da bu sınıflar 0,9003 ve 0,9369'a yükseldi.
+`Chaetoceros_didymus_flagellate` dışında tüm sınıflarda AdaLoRA F1'i eşit veya
+daha yüksektir; tek küçük düşüş 0,9833 → 0,9832'dir.
+
+Sınıf bazlı test F1 karşılaştırması:
+
+| Sınıf | IA³ F1 | AdaLoRA F1 |
+| :--- | ---: | ---: |
+| Thalassionema | 0,9900 | 0,9967 |
+| Thalassiosira | 0,8954 | 0,9121 |
+| Cylindrotheca | 0,9732 | 0,9867 |
+| Prorocentrum | 0,9615 | 0,9770 |
+| Cerataulina | 0,9200 | 0,9205 |
+| pennate | 0,9290 | 0,9495 |
+| Leptocylindrus | 0,8100 | 0,8702 |
+| Chaetoceros | 0,9605 | 0,9642 |
+| dino30 | 0,8772 | 0,9003 |
+| Chaetoceros_didymus_flagellate | 0,9833 | 0,9832 |
+| Guinardia_delicatula | 0,9295 | 0,9515 |
+| Rhizosolenia | 0,8784 | 0,9369 |
 
 Test karmaşıklık matrislerinden en sık karışmalar:
 
@@ -264,10 +339,14 @@ Test karmaşıklık matrislerinden en sık karışmalar:
 Hata deseni, özellikle `Leptocylindrus`, `Rhizosolenia`, `Cerataulina` ve
 `Guinardia_delicatula` arasındaki ince morfolojik ayrımlarda yoğunlaşıyor.
 `dino30` ile `Thalassiosira` çifti de her iki modelde en büyük tek karışma
-kaynağıdır. Sınıf bazlı tam tablolar
+kaynağıdır. Yedi çiftten yalnızca `Leptocylindrus → Cerataulina` AdaLoRA'da
+kötüleşmiştir (8 → 10). Sınıf bazlı tam tablolar
 `results/tables/classification_report_ia3.csv`,
 `results/tables/classification_report_adalora.csv` ve hata listeleri
-`results/tables/error_analysis_*.csv` dosyalarındadır.
+`results/tables/error_analysis_*.csv` dosyalarındadır; karşılaştırmalı
+görseller `results/figures/class_f1_comparison.png`,
+`results/figures/confusion_side_by_side.png` ve
+`results/figures/error_patterns.png` dosyalarındadır.
 
 Yanlış sınıflandırılan örneklerin galerisi `results/figures/error_gallery_ia3.png`
 ve `results/figures/error_gallery_adalora.png` dosyalarındadır. Test hataları en
@@ -291,10 +370,14 @@ Grad-CAM galerileri `results/figures/gradcam_ia3.png` ve
 hücre gövdesine baktığını göstermektedir; ancak bu, modelin biyolojik olarak
 doğru gerekçeyle karar verdiğinin kanıtı değildir.
 
-AdaLoRA rank bütçesi `1008`den başlayıp epoch 17'de `672`ye indi; epoch 4 ve
-11'deki geçici düşüşler allocator mask güncellemelerinin ara durumlarıdır
-(`results/figures/adalora_rank_budget.png`). Grad-CAM yardımcıları `src/xai.py`
-modülünde yer almaktadır.
+AdaLoRA rank bütçesi `1008`den başlayıp epoch 17'de `672`ye indi; epoch 4
+(883, min 3) ve 11'deki (687, min 0) geçici düşüşler allocator mask
+güncellemelerinin ara durumlarıdır; epoch 17–20 arasında toplam 672'dir
+(min 0, max 12). Katman bazlı rank geçmişi loglanmadığı için yalnızca bu epoch
+bazlı toplam ve min–max değerleri gösterilir. İlgili görseller
+`results/figures/adalora_rank_budget.png` ve
+`results/figures/adalora_math_rank.png` dosyalarındadır. Grad-CAM yardımcıları
+`src/xai.py` modülünde yer almaktadır.
 
 ### 4.6 Early stopping ve bütçe notu
 
@@ -346,8 +429,13 @@ edilmemiştir.
     etkilemiş olabilir ve ileride CLIP normalizasyonuyla karşılaştırma
     yapılmalıdır.
 12. Öğrenme oranları (IA³ 1e-3, AdaLoRA 5e-4) ve tamamlanan optimizer adımı
-    sayıları (4.470 ve 5.258) eşit değildir; bu nedenle karşılaştırma eşit
-    ayarlanmış bir hiperparametre bütçesi deneyi değildir.
+    sayıları (4.470 ve 5.258) eşit değildir; ayrıca öğrenme oranı taraması
+    yapılmamıştır. Bu nedenle karşılaştırma eşit ayarlanmış bir hiperparametre
+    bütçesi deneyi değildir.
+13. AdaLoRA eğitim logunda katman bazlı rank geçmişi tutulmamıştır; yalnızca
+    epoch bazlı toplam rank ve min–max değerleri vardır. Katman bazlı rank
+    dağılımı bu nedenle raporlanamaz ve gelecek çalışmada eğitim sırasında
+    modül başına rank kaydı eklenmelidir.
 
 ## 6. Sonuç ve gelecek çalışma
 
@@ -361,12 +449,16 @@ göstermiştir. AdaLoRA'nın kazancı yaklaşık 1,78 kat daha uzun eğitim sür
 eşit olmayan epoch/parametre bütçeleriyle elde edilmiştir.
 
 Gelecek çalışmalar için öneriler: (i) IA³'yü 20 epoch'a tamamlayıp eşit epoch
-bütçesinde karşılaştırmak, (ii) AdaLoRA'nın parametre bütçesini IA³'e yakın
-seçerek eşit bütçeli bir karşılaştırma yapmak, (iii) en az üç seed ile
-sonuçların kararlılığını ölçmek, (iv) tam WHOI arşivi ve grup metadata'sı ile
-sızıntı kontrollü split kurmak, (v) bağımsız bir veri kaynağında dış
-doğrulama yapmak ve (vi) EVA-02'nin varsayılan CLIP normalizasyonuyla
-ImageNet normalizasyonunu karşılaştırmaktır.
+bütçesinde ve öğrenme oranı taramasıyla karşılaştırmak, (ii) AdaLoRA'nın
+parametre bütçesini IA³'e yakın seçerek eşit bütçeli bir karşılaştırma yapmak,
+(iii) en az üç seed ile sonuçların kararlılığını ölçmek, (iv) tam WHOI arşivi
+ve grup metadata'sı ile sızıntı kontrollü split kurmak, (v) bağımsız bir veri
+kaynağında dış doğrulama yapmak, (vi) EVA-02'nin varsayılan CLIP
+normalizasyonuyla ImageNet normalizasyonunu karşılaştırmak, (vii) en zayıf
+sınıflar `Leptocylindrus`, `Rhizosolenia` ve `dino30` için daha fazla örnek,
+çözünürlük ve hedefli augmentasyon denemek, (viii) full fine-tuning ve sabit
+ranklı LoRA baseline'ları eklemek ve (ix) eğitimde katman bazlı rank geçmişini
+loglamaktır.
 
 ## Kaynaklar
 
@@ -428,9 +520,16 @@ python scripts\collect_results.py
   log, metrik, tahmin, tablo ve figürler repoda izlenir.
 - Yeni figürler ve meta veriler:
   `results/figures/adalora_rank_budget.{png,json}`,
-  `results/figures/error_gallery_*.{png,json}`.
+  `results/figures/error_gallery_*.{png,json}`,
+  `results/figures/architecture_eva02.png`,
+  `results/figures/ia3_mechanism.png`,
+  `results/figures/adalora_math_rank.png`,
+  `results/figures/confusion_side_by_side.png`,
+  `results/figures/class_f1_comparison.png`,
+  `results/figures/error_patterns.png`.
 - Nihai sonuçların çıktıları gömülü notebook'u:
   `notebooks/final_results.ipynb` (mevcut `results/` dosyalarından üretilir;
   yeniden eğitim gerektirmez).
 - İlgili betik ve modüller: `src/xai.py`, `scripts/plot_adalora_rank.py`,
-  `scripts/generate_error_gallery.py`.
+  `scripts/generate_error_gallery.py`, `scripts/generate_slide_figures.py`,
+  `scripts/build_slides.py`, `scripts/build_report_pdf.py`.

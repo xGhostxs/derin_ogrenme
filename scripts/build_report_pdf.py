@@ -47,9 +47,17 @@ FIGURES_BEFORE_HEADING = {
     ("###", "4.3 İstatistiksel karşılaştırma"): [
         ("comparison_metrics.png", "IA³ ve AdaLoRA test metrikleri", 15.0),
     ],
+    ("###", "3.3 Eğitim ve adil karşılaştırma"): [
+        ("architecture_eva02.png", "EVA-02-Base mimari akışı (224×224, 257 token, 768 boyut, 12 blok)", 14.5),
+        ("ia3_mechanism.png", "IA³ ölçekleme mekanizması ve 89.100 parametre hesabı", 15.5),
+        ("adalora_math_rank.png", "AdaLoRA matematiksel ifadesi ve epoch bazlı rank bütçesi (1008 → 672)", 15.5),
+    ],
     ("###", "4.5 Eğitim eğrileri ve Grad-CAM"): [
         ("confusion_ia3.png", "IA³ test karmaşıklık matrisi", 12.5),
         ("confusion_adalora.png", "AdaLoRA test karmaşıklık matrisi", 12.5),
+        ("confusion_side_by_side.png", "IA³ ve AdaLoRA test konfüzyon matrisleri (yan yana)", 16.0),
+        ("class_f1_comparison.png", "Sınıf bazlı test F1 karşılaştırması (IA³ vs AdaLoRA)", 16.0),
+        ("error_patterns.png", "En sık 7 karışma çifti (IA³ vs AdaLoRA)", 13.0),
         ("error_gallery_ia3.png", "IA³ yanlış sınıflandırma galerisi (temsilî)", 15.0),
         ("error_gallery_adalora.png", "AdaLoRA yanlış sınıflandırma galerisi (temsilî)", 15.0),
     ],
@@ -99,6 +107,11 @@ TABLE_SPECS = [
         ("", "AdaLoRA doğru", "AdaLoRA yanlış"),
         [4.0, 6.3, 6.3],
         "McNemar eşleştirilmiş tablosu",
+    ),
+    (
+        ("Sınıf", "IA³ F1", "AdaLoRA F1"),
+        [8.6, 4.0, 4.0],
+        "Sınıf bazlı test F1 karşılaştırması",
     ),
     (
         ("Gerçek → Tahmin", "IA³", "AdaLoRA"),
@@ -985,14 +998,27 @@ def verify_pdf(pdf_path: Path) -> list[str]:
         "Buse Gündüz",
         "Salih Emre Kesici",
         "Yusuf Karaman",
+        "online veri augmentasyonu",
+        "gradient augmentation",
+        "katman bazlı rank",
+        "önem skoru",
+        "diklik düzenleyicisi",
+        "Efron",
+        "Dietterich",
+        "McNemar",
+        "1.668",
+        "1.703",
+        "0,9833",
+        "0,9832",
     ]
     for needle in expected:
         if needle not in normalized:
             problems.append(f"eksik metin: {needle!r}")
-    for n in range(1, 6):
+    for n in range(1, len(TABLE_SPECS) + 1):
         if f"Tablo {n} —" not in normalized:
             problems.append(f"eksik tablo altyazısı: Tablo {n}")
-    for n in range(1, 12):
+    figure_count = sum(len(items) for items in FIGURES_BEFORE_HEADING.values())
+    for n in range(1, figure_count + 1):
         if f"Şekil {n} —" not in normalized:
             problems.append(f"eksik şekil altyazısı: Şekil {n}")
 
